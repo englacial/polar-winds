@@ -301,6 +301,43 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      <footer style={{ marginTop: 26, paddingTop: 14, borderTop: `1px solid #d5dae0`,
+        font: `400 10px ${T.mono}`, color: T.textMuted2, lineHeight: 1.55 }}>
+        <p style={{ margin: "0 0 8px" }}>
+          Data citation — this viewer reads ERA5 via{" "}
+          <a href="https://github.com/google-research/arco-era5" target="_blank"
+            rel="noreferrer" style={{ color: "inherit" }}>ARCO-ERA5</a>:
+          Carver, Robert W, and Merose, Alex. (2023): ARCO-ERA5: An
+          Analysis-Ready Cloud-Optimized Reanalysis Dataset. 22nd Conf. on AI
+          for Env. Science, Denver, CO, Amer. Meteo. Soc, 4A.1,{" "}
+          <a href="https://ams.confex.com/ams/103ANNUAL/meetingapp.cgi/Paper/415842"
+            target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
+            ams.confex.com/ams/103ANNUAL/…/415842</a>.
+        </p>
+        <p style={{ margin: "0 0 8px" }}>
+          Hersbach, H., Bell, B., Berrisford, P., Hirahara, S., Horányi, A.,
+          Muñoz-Sabater, J., Nicolas, J., Peubey, C., Radu, R., Schepers, D.,
+          Simmons, A., Soci, C., Abdalla, S., Abellan, X., Balsamo, G.,
+          Bechtold, P., Biavati, G., Bidlot, J., Bonavita, M., De Chiara, G.,
+          Dahlgren, P., Dee, D., Diamantakis, M., Dragani, R., Flemming, J.,
+          Forbes, R., Fuentes, M., Geer, A., Haimberger, L., Healy, S.,
+          Hogan, R.J., Hólm, E., Janisková, M., Keeley, S., Laloyaux, P.,
+          Lopez, P., Lupu, C., Radnoti, G., de Rosnay, P., Rozum, I.,
+          Vamborg, F., Villaume, S., Thépaut, J-N. (2017): Complete ERA5:
+          Fifth generation of ECMWF atmospheric reanalyses of the global
+          climate. Copernicus Climate Change Service (C3S) Data Store (CDS).
+          (Accessed on 03-07-2026)
+        </p>
+        <p style={{ margin: 0 }}>
+          Hersbach et al. (2017) was downloaded from the Copernicus Climate
+          Change Service (C3S) Climate Data Store. We thank C3S for allowing
+          us to redistribute the data. The results contain modified Copernicus
+          Climate Change Service information 2016–2025. Neither the European
+          Commission nor ECMWF is responsible for any use that may be made of
+          the Copernicus information or data it contains.
+        </p>
+      </footer>
     </div>
   );
 }
