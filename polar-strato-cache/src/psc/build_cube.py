@@ -7,6 +7,9 @@
   RH w.r.t. ice if derived, below-surface mask) and vortex-relative coordinates.
 """
 from __future__ import annotations
+import json
+
+import gcsfs
 import numpy as np
 import pandas as pd
 import xarray as xr
@@ -90,10 +93,40 @@ def build_hemisphere(hemi: str, cfg: dict, indices: pd.DataFrame) -> None:
     spring, fall = resolve_transition_tables(indices, hemi)
 
     out = f"{cfg['paths']['cube']}/{hemi}.zarr"
+    sidecar = f"{out}/_windows.json"
+    fs = gcsfs.GCSFileSystem(project=cfg["project_id"])
+
+    # per-window resume: Spot preemption must not restart a multi-hour cube
+    # build. The sidecar records appended window-years + cumulative length;
+    # any mismatch with the store falls back to a full rebuild.
+    done_years: list[int] = []
+    total_steps = 0
     wrote_any = False
+    if fs.exists(sidecar):
+        try:
+            meta = json.loads(fs.cat(sidecar))
+            n_store = xr.open_zarr(out, consolidated=False).sizes["time"]
+            if n_store == int(meta.get("n_time", -1)):
+                done_years = [int(v) for v in meta.get("years", [])]
+                total_steps = n_store
+                wrote_any = bool(done_years)
+                print(f"[{hemi}] resuming cube with {len(done_years)} windows "
+                      f"({total_steps} steps) already appended", flush=True)
+            else:
+                print(f"[{hemi}] cube has {n_store} steps but sidecar says "
+                      f"{meta.get('n_time')}; rebuilding hemisphere", flush=True)
+        except Exception as e:
+            print(f"[{hemi}] unreadable cube/sidecar ({e}); rebuilding", flush=True)
+    if set(years) <= set(done_years):
+        print(f"[{hemi}] cube already complete; skipping", flush=True)
+        _consolidate(out)
+        return
+
     # a window spanning the year boundary needs the following year's raw store
     spans = pd.Timestamp(f"2001-{cap['window_end']}") < pd.Timestamp(f"2001-{cap['window_start']}")
     for y in years:
+        if y in done_years:
+            continue
         pieces = []
         for yy in sorted({y} if not spans else {y, y + 1}):
             try:
@@ -157,12 +190,20 @@ def build_hemisphere(hemi: str, cfg: dict, indices: pd.DataFrame) -> None:
             ds.to_zarr(out, mode="a", append_dim="time", consolidated=False,
                        align_chunks=True)
         wrote_any = True
+        done_years.append(y)
+        total_steps += ds.sizes["time"]
+        with fs.open(sidecar, "w") as f:
+            json.dump({"years": done_years, "n_time": total_steps}, f)
         print(f"[{hemi}] window {y}: appended {ds.sizes['time']} steps", flush=True)
 
+    _consolidate(out)
+    print(f"wrote {out}", flush=True)
+
+
+def _consolidate(out: str) -> None:
     import zarr
     from zarr.storage import FsspecStore
     zarr.consolidate_metadata(FsspecStore.from_url(out))
-    print(f"wrote {out}", flush=True)
 
 
 def main() -> None:
