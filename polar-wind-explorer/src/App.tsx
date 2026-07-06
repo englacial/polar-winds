@@ -337,7 +337,7 @@ export default function App() {
           Commission nor ECMWF is responsible for any use that may be made of
           the Copernicus information or data it contains.
         </p>
-        <p style={{ margin: 0 }}>
+        <p style={{ margin: "0 0 8px" }}>
           The climatologies shown here are re-processed derivatives of ERA5
           (polar-cap subsetting, coarsening to 0.5°, derived wind fields, and
           statistical summaries), not the original data. The derived Zarr
@@ -349,6 +349,9 @@ export default function App() {
           <a href="https://github.com/englacial/polar-winds/blob/main/docs/DATA.md"
             target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
             englacial/polar-winds/docs/DATA.md</a>.
+        </p>
+        <p style={{ margin: "0 0 8px" }}>
+          For informational purposes only. All information should be verified from the original ERA5 data by the user. Past climate conditions are not a predictor of future weather.
         </p>
       </footer>
     </div>
