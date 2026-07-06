@@ -5,7 +5,7 @@ wind speed, direction, temperature, and humidity over Greenland and Antarctica,
 built from ERA5 reanalysis (2016–2025, full calendar years, 6-hourly, 16
 pressure levels from the surface to ~20.5 km).
 
-**Live viewer:** https://englacial.github.io/polar-winds/
+**Live viewer:** https://docs.englacial.org/polar-winds/
 
 ## How it works
 
