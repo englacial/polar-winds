@@ -329,13 +329,26 @@ export default function App() {
           climate. Copernicus Climate Change Service (C3S) Data Store (CDS).
           (Accessed on 03-07-2026)
         </p>
-        <p style={{ margin: 0 }}>
+        <p style={{ margin: "0 0 8px" }}>
           Hersbach et al. (2017) was downloaded from the Copernicus Climate
           Change Service (C3S) Climate Data Store. We thank C3S for allowing
           us to redistribute the data. The results contain modified Copernicus
           Climate Change Service information 2016–2025. Neither the European
           Commission nor ECMWF is responsible for any use that may be made of
           the Copernicus information or data it contains.
+        </p>
+        <p style={{ margin: 0 }}>
+          The climatologies shown here are re-processed derivatives of ERA5
+          (polar-cap subsetting, coarsening to 0.5°, derived wind fields, and
+          statistical summaries), not the original data. The derived Zarr
+          stores are publicly readable at{" "}
+          <a href="https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json"
+            target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
+            gs://ice-infrastructure-era5-polar/era5-polar/v1</a>{" "}
+          (start from the manifest), and the processing is documented at{" "}
+          <a href="https://github.com/englacial/polar-winds/blob/main/docs/DATA.md"
+            target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
+            englacial/polar-winds/docs/DATA.md</a>.
         </p>
       </footer>
     </div>
