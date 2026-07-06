@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  viewer:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: polar-wind-explorer }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: polar-wind-explorer/package-lock.json }
+      - run: npm ci
+      - run: npm run prepare-geo
+      - run: npx tsc -b
+      - run: npm test
+      - run: npm run build
+
+  pipeline:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: polar-strato-cache }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run python -m py_compile src/psc/*.py tools/*.py
+      - run: uv run ruff check src tools || true  # advisory for now

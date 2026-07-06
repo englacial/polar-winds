@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e7eaee;font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+</style>
+</helmet>
+
+<div data-screen-label="Wind dashboard" style="max-width:1180px;margin:0 auto;padding:22px 24px 40px">
+
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+    <div>
+      <div style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#8a97a2;text-transform:uppercase">Interactive explorer</div>
+      <h1 style="font-size:23px;font-weight:700;color:#12181d;margin:5px 0 0;letter-spacing:-.01em">Polar wind explorer</h1>
+    </div>
+    <div style="font:400 12px 'IBM Plex Sans',sans-serif;color:#6b7885;text-align:right;line-height:1.5">Historical monthly-mean winds &middot; ERA5<br><span style="color:#9aa5ad">illustrative synthetic data</span></div>
+  </div>
+
+  <div style="background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.06);padding:16px 18px;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px">
+    <div>
+      <div style="font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#8a97a2;text-transform:uppercase;margin-bottom:8px">Region</div>
+      <div style="display:flex;gap:5px"><sc-for list="{{ regionCtrl }}" as="r" hint-placeholder-count="2"><button style="{{ r.style }}" onClick="{{ r.onClick }}">{{ r.label }}</button></sc-for></div>
+    </div>
+    <div>
+      <div style="font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#8a97a2;text-transform:uppercase;margin-bottom:8px">Month</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;max-width:430px"><sc-for list="{{ monthsCtrl }}" as="m" hint-placeholder-count="12"><button style="{{ m.style }}" onClick="{{ m.onClick }}">{{ m.label }}</button></sc-for></div>
+    </div>
+    <div>
+      <div style="font:600 10.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:#8a97a2;text-transform:uppercase;margin-bottom:8px">Altitude</div>
+      <div style="display:flex;gap:5px"><sc-for list="{{ altsCtrl }}" as="a" hint-placeholder-count="5"><button style="{{ a.style }}" onClick="{{ a.onClick }}">{{ a.label }}</button></sc-for></div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:18px;align-items:stretch;flex-wrap:wrap">
+
+    <div style="flex:0 0 380px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.06);overflow:hidden">
+      <div style="padding:16px 18px 14px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+          <h3 style="font-size:14px;font-weight:600;color:#12181d;margin:0">Wind roses <span style="font:400 11px 'IBM Plex Mono',monospace;color:#9aa5ad">{{ mapContext }}</span></h3>
+        </div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px">
+          <p style="font-size:11.5px;color:#5b6873;margin:0;line-height:1.4">Click empty map to drop a rose &middot; click a station for its profile</p>
+          <sc-if value="{{ hasCustom }}" hint-placeholder-val="{{ false }}"><button style="{{ clearStyle }}" onClick="{{ clearCustom }}">Clear pins ({{ customCount }})</button></sc-if>
+        </div>
+        <div style="width:344px;margin:8px auto 0">{{ figMap }}</div>
+        <div style="display:flex;align-items:center;gap:13px;font:11px 'IBM Plex Mono',monospace;color:#5b6873;flex-wrap:wrap">
+          <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#3b528b;display:inline-block"></span>calm</span>
+          <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#21908c;display:inline-block"></span>moderate</span>
+          <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#addc30;display:inline-block"></span>strong</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1 1 540px;min-width:480px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.06);overflow:hidden">
+      <div style="padding:16px 20px 16px">
+        <div style="margin-bottom:2px;line-height:1.4">
+          <h3 style="display:inline;font-size:14px;font-weight:600;color:#12181d;margin:0">Vertical profile &mdash; {{ detailTitle }}</h3>
+          <span style="margin-left:8px;font:400 11px 'IBM Plex Mono',monospace;color:#9aa5ad;white-space:nowrap">surface &rarr; 20 km</span>
+        </div>
+        <p style="font-size:11.5px;color:#5b6873;margin:5px 0 0;line-height:1.4">Rows = altitude, columns = month. Cell color = mean speed, arrow = direction. Highlighted cell = current selection.</p>
+        <div style="width:100%;margin:12px auto 0">{{ figDetail }}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font:11px 'IBM Plex Mono',monospace;color:#5b6873"><span>slower</span><div style="height:9px;width:150px;border-radius:2px;background:linear-gradient(90deg,#440154,#3b528b,#21908c,#5cc863,#fde725)"></div><span>faster (60 m/s)</span><span style="margin-left:auto;color:#9aa5ad">↳ arrow = flow direction</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1180,&quot;height&quot;:800},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#d9662a&quot;,&quot;options&quot;:[&quot;#d9662a&quot;,&quot;#2a6fdb&quot;,&quot;#1f8a5b&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Style&quot;},&quot;sectors&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;8&quot;,&quot;12&quot;,&quot;16&quot;],&quot;default&quot;:&quot;12&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Wind rose&quot;},&quot;showArrows&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Detail plot&quot;}}">
+class Component extends DCLogic {
+  state = { region:'greenland', month: 2, altKm: 15, station: 4, custom:{greenland:[],antarctica:[]} };
+
+  regions(){
+    const OUT=[[112,10],[132,22],[150,55],[158,90],[150,120],[140,160],[128,205],[112,250],[98,272],[84,250],[74,215],[62,175],[58,140],[52,115],[60,88],[58,60],[72,38],[92,20]];
+    const gPath='M'+OUT.map(p=>p.join(',')).join(' L')+' Z';
+    const acx=130,acy=118,ant=[];
+    for(let i=0;i<46;i++){const a=i/46*2*Math.PI; let r=96+6*Math.sin(a*3)+4*Math.cos(a*5);
+      let dp=Math.abs(((a-(-2.35)+Math.PI)%(2*Math.PI))-Math.PI); if(dp<0.34) r+=(0.34-dp)/0.34*48;
+      ant.push([acx+r*Math.cos(a),acy+r*Math.sin(a)]);}
+    const aPath='M'+ant.map(p=>[p[0].toFixed(1),p[1].toFixed(1)].join(',')).join(' L')+' Z';
+    return {
+      greenland:{ vb:[200,300], C:[100,140], hemi:1, path:gPath, compass:true,
+        stations:[[100,116,'Summit'],[66,82,'Thule NW'],[142,54,'Nord NE'],[138,178,'Tasiilaq SE'],[64,152,'Kangerlussuaq W'],[100,246,'Narsarsuaq S']] },
+      antarctica:{ vb:[260,245], C:[acx,acy], hemi:-1, path:aPath, compass:false,
+        stations:[[130,118,'South Pole'],[166,92,'Vostok'],[150,152,'Dome C'],[108,204,'McMurdo'],[214,122,'Casey'],[54,156,'Mawson']] }
+    };
+  }
+  allStations(){ const reg=this.regions()[this.state.region]; return reg.stations.concat(this.state.custom[this.state.region]||[]); }
+  addCustom(e){
+    const svg=e.currentTarget, rect=svg.getBoundingClientRect();
+    const x=(e.clientX-rect.left)/rect.width*this._vbW, y=(e.clientY-rect.top)/rect.height*this._vbH;
+    this.setState(s=>{ const cur=(s.custom[s.region]||[]).slice(); cur.push([x,y,'Custom '+(cur.length+1)]);
+      return { custom:{...s.custom,[s.region]:cur}, station: this.regions()[s.region].stations.length+cur.length-1 }; });
+  }
+  clearCustom(){ this.setState(s=>({ custom:{...s.custom,[s.region]:[]}, station:0 })); }
+
+  renderVals(){
+    const self=this, h=React.createElement;
+    const accent=this.props.accent||'#d9662a';
+    const N=parseInt(this.props.sectors||'12')||12;
+    const showArrows=this.props.showArrows!==false;
+    const VIRIDIS=['#440154','#472d7b','#3b528b','#2c728e','#21908c','#27ad81','#5cc863','#aadc32','#fde725'];
+    const RGB=VIRIDIS.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+    const viridis=t=>{t=Math.max(0,Math.min(1,t));const x=t*(RGB.length-1),i=Math.floor(x),f=x-i,a=RGB[i],b=RGB[Math.min(i+1,RGB.length-1)];const m=k=>Math.round(a[k]+(b[k]-a[k])*f);return `rgb(${m(0)},${m(1)},${m(2)})`;};
+    const SMAX=60, roseCols=[viridis(0.28),viridis(0.55),viridis(0.85)];
+    const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const MONL=['J','F','M','A','M','J','J','A','S','O','N','D'];
+
+    const reg=this.regions()[this.state.region];
+    this._vbW=reg.vb[0]; this._vbH=reg.vb[1];
+    const stations=this.allStations();
+
+    // katabatic (surface) + jet + stratospheric reversal; hemisphere-aware
+    const windAt=(x,y,altKm,m,Cc,hemi)=>{
+      const winter=hemi*Math.cos(2*Math.PI*m/12);
+      const dx=x-Cc[0],dy=y-Cc[1],r=Math.hypot(dx,dy)||1;
+      const ka=Math.atan2(dy,dx)+hemi*25*Math.PI/180;
+      const kataW=Math.exp(-altKm/2.2);
+      const kMag=(6+r*0.16)*(0.7+0.5*winter)*kataW;
+      const kx=Math.cos(ka)*kMag, ky=Math.sin(ka)*kMag;
+      const tropoJet=(14+16*(0.5+0.5*winter))*Math.exp(-Math.pow((altKm-11)/5.5,2));
+      const stratoW=Math.max(0,Math.min(1,(altKm-12)/3));
+      const vortex=stratoW*(winter>0?34*winter:0);
+      const zonal=4+tropoJet+vortex;
+      const zsign=(1-stratoW)*1 + stratoW*Math.tanh(winter*2);
+      const u=zonal*zsign, v=-0.06*Math.abs(u);
+      return {tx:kx+u, ty:ky+v, spd:Math.hypot(kx+u,ky+v)};
+    };
+
+    const north=(gx,gy)=>h('g',{key:'n'},
+      h('line',{x1:gx,y1:gy+6,x2:gx,y2:gy-4,stroke:'#9aa5ad',strokeWidth:.9}),
+      h('path',{d:`M${gx},${gy-6} L${gx-2},${gy-2} L${gx+2},${gy-2} Z`,fill:'#9aa5ad'}),
+      h('text',{x:gx,y:gy+13,textAnchor:'middle',fontSize:5,fill:'#9aa5ad',fontFamily:'IBM Plex Mono, monospace'},'N'));
+
+    const pt=(cx,cy,r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+    const sector=(cx,cy,r0,r1,a0,a1)=>{const [x0,y0]=pt(cx,cy,r1,a0),[x1,y1]=pt(cx,cy,r1,a1),[x2,y2]=pt(cx,cy,r0,a1),[x3,y3]=pt(cx,cy,r0,a0);return `M${x0},${y0} A${r1},${r1} 0 0 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 0 0 ${x3},${y3} Z`;};
+
+    const baseCount=reg.stations.length;
+    const buildRose=(cx,cy,idx,sel)=>{
+      const R=22, w=windAt(cx,cy,self.state.altKm,self.state.month,reg.C,reg.hemi);
+      const fromA=Math.atan2(-w.ty,-w.tx), spd=w.spd, t=Math.min(1,spd/SMAX), kappa=1.4+spd/14;
+      let freqs=[],sum=0;
+      for(let k=0;k<N;k++){const a=k*2*Math.PI/N;const f=Math.exp(kappa*Math.cos(a-fromA));freqs.push(f);sum+=f;}
+      const RMAXF=0.36, isCustom=idx>=baseCount;
+      const els=[
+        h('circle',{key:'hit',cx,cy,r:R+4,fill:'transparent'}),
+        h('circle',{key:'g1',cx,cy,r:R,fill:'none',stroke:'#d3dae0',strokeWidth:.5}),
+        h('circle',{key:'g2',cx,cy,r:R*0.5,fill:'none',stroke:'#e2e7eb',strokeWidth:.5})];
+      if(sel) els.push(h('circle',{key:'sel',cx,cy,r:R+3,fill:'none',stroke:accent,strokeWidth:1.4}));
+      els.push(h('circle',{key:'dot',cx,cy,r:1.4,fill:isCustom?accent:'#37424b'}));
+      for(let k=0;k<N;k++){
+        const a=k*2*Math.PI/N, a0=a-Math.PI/N*0.78, a1=a+Math.PI/N*0.78;
+        const share=freqs[k]/sum, align=(Math.cos(a-fromA)+1)/2;
+        let hi=Math.min(0.85,t*1.5)*(0.25+0.75*align), lo=(1-Math.min(0.85,t*1.5))*(0.4+0.6*(1-align));
+        let md=Math.max(0.04,1-hi-lo); const nrm=hi+md+lo; hi/=nrm;md/=nrm;lo/=nrm;
+        const fr=[lo,md,hi], tot=R*Math.min(1,share/RMAXF);
+        let r0=0;
+        for(let b=0;b<3;b++){const r1=r0+tot*fr[b]; if(r1-r0>0.05) els.push(h('path',{key:k+'_'+b,d:sector(cx,cy,r0,r1,a0,a1),fill:roseCols[b],stroke:'#fff',strokeWidth:.25})); r0=r1;}
+      }
+      const above=(idx===0), ly=above?cy-R-4:cy+R+7;
+      els.push(h('text',{key:'lbl',x:cx,y:ly,textAnchor:'middle',fontSize:4.7,fontWeight:sel?700:600,fill:sel?accent:(isCustom?'#8a5a2a':'#37424b'),fontFamily:'IBM Plex Mono, monospace'},stations[idx][2]));
+      return h('g',{key:'st'+idx,onClick:(e)=>{e.stopPropagation();self.setState({station:idx});},style:{cursor:'pointer'}},els);
+    };
+
+    const figMap=h('svg',{viewBox:'0 0 '+reg.vb[0]+' '+reg.vb[1],width:'100%',style:{display:'block',cursor:'crosshair'},onClick:(e)=>self.addCustom(e)},
+      h('path',{d:reg.path,fill:'#eef2f4',stroke:'#aeb8bf',strokeWidth:1.2,strokeLinejoin:'round'}),
+      stations.map((s,i)=>buildRose(s[0],s[1],i,i===self.state.station)),
+      reg.compass?north(184,20):null);
+
+    // vertical profile
+    const levels=[[20,'20 km'],[17.5,'17.5'],[15,'15'],[12.5,'12.5'],[10,'10 km'],[8,'8'],[6,'6'],[4,'4'],[2,'2 km'],[1,'1'],[0.5,'500 m'],[0.1,'100 m'],[0.01,'10 m']];
+    const si=Math.min(self.state.station,stations.length-1), st=stations[si], px=st[0], py=st[1];
+    const P={l:44,t:8,r:8,b:18}, VW=520, gw=VW-P.l-P.r, cw=gw/12, ch=16, VH=P.t+levels.length*ch+P.b;
+    const cells=[];
+    levels.forEach((lv,ri)=>{
+      cells.push(h('text',{key:'a'+ri,x:P.l-6,y:P.t+ch*ri+ch/2+2.4,textAnchor:'end',fontSize:7,fill:'#48545e',fontFamily:'IBM Plex Mono, monospace'},lv[1]));
+      for(let mi=0;mi<12;mi++){
+        const w=windAt(px,py,lv[0],mi,reg.C,reg.hemi), x=P.l+cw*mi, y=P.t+ch*ri, ccx=x+cw/2, ccy=y+ch/2;
+        cells.push(h('rect',{key:ri+'_'+mi,x,y,width:cw+.4,height:ch+.4,fill:viridis(w.spd/SMAX)}));
+        if(showArrows){
+          const ang=Math.atan2(w.ty,w.tx), L=Math.min(cw,ch)*0.3, ex=ccx+Math.cos(ang)*L, ey=ccy+Math.sin(ang)*L;
+          cells.push(h('line',{key:ri+'_'+mi+'l',x1:ccx-Math.cos(ang)*L,y1:ccy-Math.sin(ang)*L,x2:ex,y2:ey,stroke:'#fff',strokeWidth:.9,strokeLinecap:'round',opacity:.92}));
+          cells.push(h('path',{key:ri+'_'+mi+'h',d:`M${ex},${ey} L${ex-2.1*Math.cos(ang-0.5)},${ey-2.1*Math.sin(ang-0.5)} L${ex-2.1*Math.cos(ang+0.5)},${ey-2.1*Math.sin(ang+0.5)} Z`,fill:'#fff',opacity:.92}));
+        }
+      }
+    });
+    const selRow=levels.findIndex(l=>Math.abs(l[0]-self.state.altKm)<0.01);
+    cells.push(h('rect',{key:'hc',x:P.l+cw*self.state.month,y:P.t,width:cw,height:levels.length*ch,fill:'none',stroke:accent,strokeWidth:1.4}));
+    if(selRow>=0) cells.push(h('rect',{key:'hr',x:P.l,y:P.t+ch*selRow,width:gw,height:ch,fill:'none',stroke:accent,strokeWidth:1.4}));
+    MONL.forEach((m,mi)=>cells.push(h('text',{key:'m'+mi,x:P.l+cw*mi+cw/2,y:VH-6,textAnchor:'middle',fontSize:6.5,fill:mi===self.state.month?accent:'#8a97a2',fontWeight:mi===self.state.month?700:400,fontFamily:'IBM Plex Mono, monospace'},m)));
+    const figDetail=h('svg',{viewBox:`0 0 ${VW} ${VH}`,width:'100%',style:{display:'block'}},cells);
+
+    const btn=(active)=>({padding:'6px 9px',borderRadius:'6px',border:'1px solid '+(active?accent:'#d3dae0'),background:active?accent:'#fff',color:active?'#fff':'#48545e',font:"600 12px 'IBM Plex Mono', monospace",cursor:'pointer',outline:'none',whiteSpace:'nowrap'});
+    const monthsCtrl=MON.map((nm,i)=>({label:nm,style:btn(i===self.state.month),onClick:()=>self.setState({month:i})}));
+    const altsCtrl=[20,17.5,15,12.5,10].map(a=>({label:a+' km',style:btn(a===self.state.altKm),onClick:()=>self.setState({altKm:a})}));
+    const regionCtrl=[['greenland','Greenland'],['antarctica','Antarctica']].map(r=>({label:r[1],style:btn(r[0]===self.state.region),onClick:()=>self.setState({region:r[0],station:0})}));
+    const custN=(self.state.custom[self.state.region]||[]).length;
+
+    return {figMap,figDetail,monthsCtrl,altsCtrl,regionCtrl,
+      detailTitle:st[2], mapContext:MON[self.state.month]+' · '+self.state.altKm+' km',
+      hasCustom:custN>0, customCount:custN, clearCustom:()=>self.clearCustom(),
+      clearStyle:{padding:'3px 8px',borderRadius:'5px',border:'1px solid '+accent,background:'#fff',color:accent,font:"600 10.5px 'IBM Plex Mono', monospace",cursor:'pointer',outline:'none',whiteSpace:'nowrap'}};
+  }
+}
+</script>
+</body>
+</html>

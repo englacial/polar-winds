@@ -1,0 +1,62 @@
+# Single source of truth for the entire pipeline. Reproducing the dataset
+# from a clean GCP project requires only this file + the committed uv.lock.
+project_id: ice-infrastructure
+region: us-central1                # MUST match the ARCO bucket region (free intra-region reads)
+bucket: ice-infrastructure-era5-polar  # created in us-central1, Standard class
+output_prefix: era5-polar/v1
+source_store: gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3
+
+years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]  # verify vs valid_time_stop
+
+# Extended per viz addendum: surface -> ~20.5 km. Mission band = 250..70 hPa.
+levels_hpa: [1000, 925, 850, 700, 500, 400, 300, 250, 225, 200, 175, 150, 125, 100, 70, 50]
+mission_levels_hpa: [250, 225, 200, 175, 150, 125, 100, 70]
+
+variables: [u_component_of_wind, v_component_of_wind, temperature, geopotential, relative_humidity]
+humidity_fallback: specific_humidity   # used if relative_humidity absent; RH derived w.r.t. ice
+
+time_step_hours: 6
+extract_batch_timesteps: 28            # ~28 ts x 5 vars x 154 MB ~= 22 GB logical per batch
+
+# Full-year windows since 2026-07 (winter months filled in; window_year ==
+# calendar year for BOTH hemispheres now). The original mission windows were
+# arctic 04-01..10-31 and antarctic 10-01..04-30 (spanning the year boundary).
+caps:
+  arctic:    {lat_min: 60,  lat_max: 90,  window_start: "01-01", window_end: "12-31"}
+  antarctic: {lat_min: -90, lat_max: -60, window_start: "01-01", window_end: "12-31"}
+
+coarsen_factor: 2                      # 0.25 deg -> 0.5 deg
+keep_native_resolution: false
+
+stats:
+  window_days: 14
+  window_step_days: 7
+  percentiles: [5, 25, 50, 75, 95]
+  rose_regions:
+    greenland_box:      {lat_min: 59,  lat_max: 84,  lon_min: 288, lon_max: 349}
+    antarctic_interior: {lat_min: -90, lat_max: -75, lon_min: 0,   lon_max: 360}
+    antarctic_coast:    {lat_min: -75, lat_max: -60, lon_min: 0,   lon_max: 360}
+
+viz:
+  sectors: 12
+  speed_classes: 5                     # fixed physical ranges (see edges below)
+  speed_class_edges_mps: [0, 5, 10, 15, 20]  # lower edges; last class open-ended (20+)
+  coarse_deg: 2.0                      # vector-field view grid
+  codec: gzip                          # browser-safe; NEVER blosc under viz/
+
+stations:                              # shared via manifest with all consumers
+  greenland:
+    - {name: Summit,        lat: 72.58, lon: -38.46}
+    - {name: Qaanaaq,       lat: 77.47, lon: -69.23}
+    - {name: Station Nord,  lat: 81.60, lon: -16.64}
+    - {name: Tasiilaq,      lat: 65.61, lon: -37.63}
+    - {name: Kangerlussuaq, lat: 67.01, lon: -50.69}
+    - {name: Narsarsuaq,    lat: 61.15, lon: -45.43}
+    - {name: Ilulissat,     lat: 69.22, lon: -51.10}
+  antarctica:
+    - {name: South Pole,    lat: -90.0, lon: 0.0}
+    - {name: Vostok,        lat: -78.46, lon: 106.84}
+    - {name: Dome C,        lat: -75.10, lon: 123.33}
+    - {name: McMurdo,       lat: -77.85, lon: 166.67}
+    - {name: Casey,         lat: -66.28, lon: 110.53}
+    - {name: Mawson,        lat: -67.60, lon: 62.87}

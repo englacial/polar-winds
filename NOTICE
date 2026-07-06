@@ -1,0 +1,20 @@
+Polar Winds — data attribution notices
+
+ERA5 (Copernicus Climate Change Service)
+  This project contains modified Copernicus Climate Change Service
+  information (ERA5 reanalysis). Neither the European Commission nor ECMWF
+  is responsible for any use that may be made of the Copernicus information
+  or data it contains.
+  Hersbach, H. et al. (2020): The ERA5 global reanalysis. Q J R Meteorol Soc.
+  https://doi.org/10.1002/qj.3803
+
+ARCO-ERA5 (Google Research)
+  ERA5 data are read from the Analysis-Ready, Cloud Optimized ERA5 mirror
+  maintained by Google Research:
+  https://github.com/google-research/arco-era5
+  Carver, R. W., and Merose, A. (2023): ARCO-ERA5: An Analysis-Ready
+  Cloud-Optimized Reanalysis Dataset. 22nd Conf. on AI for Env. Science.
+
+Natural Earth
+  Coastline geometry from Natural Earth (public domain),
+  https://www.naturalearthdata.com/, via the world-atlas package.

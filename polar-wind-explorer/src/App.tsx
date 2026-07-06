@@ -1,0 +1,329 @@
+import { useEffect, useMemo, useState } from "react";
+import { T, card } from "./tokens";
+import { initialState, type AppState, type CustomPin, type Region } from "./state";
+import { loadManifest, type Manifest } from "./data/contract";
+import { Climatology } from "./data/climatology";
+import { ControlsCard, monthName } from "./components/ControlsCard";
+import { WindRoseMap, type StationDef } from "./components/WindRoseMap";
+import { VerticalProfile } from "./components/VerticalProfile";
+import { SpeedHistogram } from "./components/SpeedHistogram";
+import { VectorFieldMap } from "./components/VectorFieldMap";
+import { VortexCalendar } from "./components/VortexCalendar";
+import { SelectedRose } from "./components/SelectedRose";
+import { RoseLegend, SpeedLegend } from "./components/Legend";
+
+// Fallback station list (mirrors config/params.yaml stations verbatim); the
+// manifest wins when present. Exact-pole coords are safe: rendering clamps
+// via safeLat() at the projection boundary.
+const FALLBACK_STATIONS: Record<Region, { name: string; lat: number; lon: number }[]> = {
+  greenland: [
+    { name: "Summit", lat: 72.58, lon: -38.46 },
+    { name: "Qaanaaq", lat: 77.47, lon: -69.23 },
+    { name: "Station Nord", lat: 81.6, lon: -16.64 },
+    { name: "Tasiilaq", lat: 65.61, lon: -37.63 },
+    { name: "Kangerlussuaq", lat: 67.01, lon: -50.69 },
+    { name: "Narsarsuaq", lat: 61.15, lon: -45.43 },
+    { name: "Ilulissat", lat: 69.22, lon: -51.1 },
+  ],
+  antarctica: [
+    { name: "South Pole", lat: -90.0, lon: 0 },
+    { name: "Vostok", lat: -78.46, lon: 106.84 },
+    { name: "Dome C", lat: -75.1, lon: 123.33 },
+    { name: "McMurdo", lat: -77.85, lon: 166.67 },
+    { name: "Casey", lat: -66.28, lon: 110.53 },
+    { name: "Mawson", lat: -67.6, lon: 62.87 },
+  ],
+};
+const DEFAULT_YEARS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
+const SMAX = 30; // profile color-scale ceiling, m/s; values above clamp to the top color
+
+export default function App() {
+  const [manifest, setManifest] = useState<Manifest | null | "loading">("loading");
+  useEffect(() => { loadManifest().then(setManifest).catch(() => setManifest(null)); }, []);
+
+  // years come from the manifest (data contract); DEFAULT_YEARS covers the
+  // synthetic mode and the gap before the manifest loads
+  const years = (manifest && manifest !== "loading" && manifest.years?.length
+    ? manifest.years : DEFAULT_YEARS);
+  const [state, setState] = useState<AppState>(() =>
+    initialState([years[0], years[years.length - 1]]));
+  useEffect(() => {  // clamp a stale year range once the manifest's years land
+    setState((s) => {
+      const lo = Math.max(years[0], Math.min(s.yearRange[0], years[years.length - 1]));
+      const hi = Math.max(lo, Math.min(s.yearRange[1], years[years.length - 1]));
+      return lo === s.yearRange[0] && hi === s.yearRange[1]
+        ? s : { ...s, yearRange: [lo, hi] };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [years.join()]);
+
+  const clim = useMemo(
+    () => new Climatology(manifest === "loading" ? null : manifest, years),
+    [manifest],
+  );
+
+  const regionKey = state.region === "greenland" ? "greenland" : "antarctica";
+  const base = (manifest && manifest !== "loading" && manifest.stations
+    ? (manifest.stations as never)[regionKey] : null) ?? FALLBACK_STATIONS[state.region];
+  const stations: StationDef[] = useMemo(
+    () => [
+      ...base.map((s: { name: string; lat: number; lon: number }) => ({ ...s, isCustom: false })),
+      ...state.custom[state.region].map((p) => ({ ...p, isCustom: true })),
+    ],
+    [base, state.custom, state.region],
+  );
+  const station = stations[Math.min(state.station, stations.length - 1)];
+  const customCount = state.custom[state.region].length;
+
+  const set = (patch: Partial<AppState>) => setState((s) => ({ ...s, ...patch }));
+  const partialYears = state.yearRange[0] !== years[0] ||
+    state.yearRange[1] !== years[years.length - 1];
+  const [mapTab, setMapTab] = useState<"roses" | "vectors">("roses");
+  // below this width the profile card wraps under the map card; the map card
+  // should then take the full row instead of staying a fixed 380px column
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 926px)");
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  // ONE speed color scale shared by every continuously-colored view (profile
+  // heatmap + vector field): auto = the max 30/45/60/90 tier reported by the
+  // views currently on screen; a number = user-fixed clamp (both legends'
+  // selectors bind to this same state)
+  const [profAuto, setProfAuto] = useState(SMAX);
+  const [vecAuto, setVecAuto] = useState(SMAX);
+  const [scaleMode, setScaleMode] = useState<"auto" | number>("auto");
+  const autoSmax = mapTab === "vectors" ? Math.max(profAuto, vecAuto) : profAuto;
+  const smax = scaleMode === "auto" ? autoSmax : scaleMode;
+
+  // months with loaded data for the active region (seasonal windows only);
+  // if the selected month loses its data on a region switch, snap to the
+  // nearest available month
+  const [monthsAvail, setMonthsAvail] = useState<boolean[]>(Array(12).fill(true));
+  useEffect(() => {
+    let cancelled = false;
+    clim.monthsAvailable(state.region).then((avail) => {
+      if (cancelled) return;
+      setMonthsAvail(avail);
+      if (!avail[state.month] && avail.some(Boolean)) {
+        const nearest = [...Array(12).keys()].filter((m) => avail[m])
+          .sort((a, b) => Math.abs(a - state.month) - Math.abs(b - state.month))[0];
+        set({ month: nearest });
+      }
+    }).catch(() => { if (!cancelled) setMonthsAvail(Array(12).fill(true)); });
+    return () => { cancelled = true; };
+  }, [clim, state.region, state.month]);
+
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 24px 40px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between",
+        gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
+        <div>
+          <div style={{ font: `500 11px ${T.mono}`, letterSpacing: ".08em",
+            color: T.textMuted, textTransform: "uppercase" }}>Interactive explorer</div>
+          <h1 style={{ fontSize: 23, fontWeight: 700, color: T.textPrimary,
+            margin: "5px 0 0", letterSpacing: "-.01em" }}>Polar wind explorer</h1>
+        </div>
+        <div style={{ font: `400 12px ${T.sans}`, color: "#6b7885", textAlign: "right", lineHeight: 1.7 }}>
+          <a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels"
+            target="_blank" rel="noreferrer" style={headerLink}>ERA5</a>
+          {" "}data from Google's{" "}
+          <a href="https://github.com/google-research/arco-era5"
+            target="_blank" rel="noreferrer" style={headerLink}>ARCO ERA5</a> dataset<br />
+          Processing and visualization code on{" "}
+          <a href="https://github.com/englacial/polar-winds" target="_blank" rel="noreferrer"
+            style={{ ...headerLink, whiteSpace: "nowrap" }}>
+            <GitHubMark /> GitHub</a><br />
+          Built by{" "}
+          <a href="https://englacial.org" target="_blank" rel="noreferrer"
+            style={{ ...headerLink, whiteSpace: "nowrap" }}>
+            <img src="logos/icon_englacial.png" alt="" style={headerLogo} /> Englacial</a>
+          {" "}with support from{" "}
+          <a href="https://astera.org" target="_blank" rel="noreferrer"
+            style={{ ...headerLink, whiteSpace: "nowrap" }}>
+            <img src="logos/icon_astera.png" alt="" style={headerLogo} /> Astera</a>
+        </div>
+      </div>
+
+      <ControlsCard state={state} years={years} monthsAvailable={monthsAvail}
+        onRegion={(region) => set({ region, station: 0 })}
+        onMonth={(month) => set({ month })}
+        onLevel={(levelIdx) => set({ levelIdx })}
+        onYearRange={(yearRange) => set({ yearRange })} />
+
+      <div style={{ display: "flex", gap: 18, alignItems: "stretch", flexWrap: "wrap" }}>
+        <div style={{ ...card, flex: narrow ? "1 1 100%" : "0 0 380px" }}>
+          <div style={{ padding: "16px 18px 14px" }}>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+              <h3 style={{ fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                {mapTab === "roses" ? "Wind roses" : "Vector field"}{" "}
+                <span style={{ font: `400 11px ${T.mono}`, color: T.textMuted2 }}>
+                  {monthName(state.month)} · {labelFor(state.levelIdx)}
+                </span>
+              </h3>
+              <div style={{ display: "flex", gap: 4 }}>
+                {(["roses", "vectors"] as const).map((tab) => (
+                  <button key={tab} onClick={() => setMapTab(tab)}
+                    style={{ padding: "3px 8px", borderRadius: 5,
+                      border: `1px solid ${mapTab === tab ? T.accent : T.guideOuter}`,
+                      background: mapTab === tab ? T.accent : "#fff",
+                      color: mapTab === tab ? "#fff" : T.textBody,
+                      font: `600 10.5px ${T.mono}`, cursor: "pointer" }}>
+                    {tab === "roses" ? "Roses" : "Vectors"}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginTop: 5 }}>
+              <p style={{ fontSize: 11.5, color: T.textBody2, margin: 0, lineHeight: 1.4 }}>
+                {mapTab === "roses"
+                  ? "Click empty map to drop a rose · click a station for its profile"
+                  : "Monthly-mean wind vectors on a 2° grid · color and length = mean speed"}
+              </p>
+              {mapTab === "roses" && customCount > 0 && (
+                <button
+                  style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.accent}`,
+                    background: "#fff", color: T.accent, font: `600 10.5px ${T.mono}`,
+                    cursor: "pointer", whiteSpace: "nowrap" }}
+                  onClick={() => setState((s) => ({ ...s,
+                    custom: { ...s.custom, [s.region]: [] }, station: 0 }))}>
+                  Clear pins ({customCount})
+                </button>
+              )}
+            </div>
+            <div style={{ width: narrow ? "100%" : 344,
+              maxWidth: narrow ? 480 : undefined, margin: "8px auto 0" }}>
+              {mapTab === "roses" ? (
+                <WindRoseMap state={state} stations={stations} clim={clim}
+                  levelIdx={state.levelIdx}
+                  onSelect={(station) => set({ station })}
+                  onDropPin={(pin: CustomPin) => setState((s) => {
+                    const cur = [...s.custom[s.region], pin];
+                    return { ...s, custom: { ...s.custom, [s.region]: cur },
+                      station: base.length + cur.length - 1 };
+                  })} />
+              ) : (
+                <VectorFieldMap state={state} clim={clim}
+                  levelIdx={state.levelIdx} smax={smax} onDomain={setVecAuto} />
+              )}
+            </div>
+            {mapTab === "roses" ? <RoseLegend edges={clim.speedClassEdges} />
+              : <SpeedLegend smax={smax} compact mode={scaleMode} onMode={setScaleMode} />}
+            <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${T.guideInner}` }}>
+              <div style={{ lineHeight: 1.4 }}>
+                <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                  Vortex transitions
+                </h3>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
+                  whiteSpace: "nowrap" }}>
+                  {state.yearRange[0]}–{state.yearRange[1]}
+                </span>
+              </div>
+              <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 8px", lineHeight: 1.4 }}>
+                When the stratospheric flow flips each year: westerlies end
+                (spring) and return (fall).{" "}
+                <a href="https://www.climate.gov/news-features/blogs/polar-vortex/last-hurrah-polar-vortex"
+                  target="_blank" rel="noreferrer"
+                  style={{ color: "inherit", textDecorationColor: "#b6bec7", textUnderlineOffset: 2 }}>
+                  About the polar vortex
+                </a>
+              </p>
+              <VortexCalendar state={state} clim={clim} />
+            </div>
+          </div>
+        </div>
+
+        <div style={{ ...card, flex: "1 1 540px", minWidth: 480 }}>
+          <div style={{ padding: "16px 20px 16px" }}>
+            <div style={{ marginBottom: 2, lineHeight: 1.4 }}>
+              <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                Vertical profile — {station.name}
+              </h3>
+              <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
+                whiteSpace: "nowrap" }}>surface → 20 km · altitudes above MSL</span>
+            </div>
+            <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 0", lineHeight: 1.4 }}>
+              Rows = altitude, columns = month. Cell color = mean speed, arrow = direction.
+              Highlighted cell = current selection.
+            </p>
+            <div style={{ width: "100%", margin: "12px auto 0" }}>
+              <VerticalProfile state={state} station={station} clim={clim}
+                levelIdx={state.levelIdx} smax={smax} onDomain={setProfAuto} />
+            </div>
+            <SpeedLegend smax={smax} mode={scaleMode} onMode={setScaleMode} />
+            <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${T.guideInner}` }}>
+              <div style={{ lineHeight: 1.4 }}>
+                <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                  Speed distribution — {station.name}
+                </h3>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
+                  whiteSpace: "nowrap" }}>
+                  {monthName(state.month)} · {labelFor(state.levelIdx)}
+                </span>
+              </div>
+              <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 0", lineHeight: 1.4 }}>
+                Share of 6-hourly samples per speed class. P95 computed from the
+                full distribution, not the classes.
+                {partialYears && " Distributions pool ALL years; the year range applies to mean values only."}
+              </p>
+              <div style={{ width: "100%", margin: "10px auto 0" }}>
+                <SpeedHistogram state={state} station={station} clim={clim}
+                  levelIdx={state.levelIdx} />
+              </div>
+            </div>
+            <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${T.guideInner}` }}>
+              <div style={{ lineHeight: 1.4 }}>
+                <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                  Wind rose — {station.name}
+                </h3>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
+                  whiteSpace: "nowrap" }}>
+                  {monthName(state.month)} · {labelFor(state.levelIdx)}
+                </span>
+              </div>
+              <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 0", lineHeight: 1.4 }}>
+                Petals point in the direction the wind blows <b>from</b>. Each
+                6-hourly sample is binned into one of 12 direction sectors (30°
+                each); petal length is the share of samples from that sector
+                (guide rings = 10% and 25%), and the stacked colors split each
+                sector by the speed classes above. The rose is oriented to match
+                the map, and on a polar projection "up" is not north — the red
+                line points toward true north at this station.
+              </p>
+              <div style={{ width: "100%", margin: "10px auto 0" }}>
+                <SelectedRose state={state} station={station} clim={clim}
+                  levelIdx={state.levelIdx} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+import { LEVELS_KM } from "./data/climatology";
+const labelFor = (levelIdx: number) =>
+  LEVELS_KM[levelIdx] >= 1 ? `${LEVELS_KM[levelIdx]} km`
+    : `${Math.round(LEVELS_KM[levelIdx] * 1000)} m`;
+
+const headerLink: React.CSSProperties = {
+  color: "inherit", textDecoration: "underline", textDecorationColor: "#b6bec7",
+  textUnderlineOffset: 2,
+};
+const headerLogo: React.CSSProperties = {
+  height: 13, width: 13, verticalAlign: -2, borderRadius: 2,
+};
+
+/** GitHub octocat mark, inline so no external fetch is needed. */
+function GitHubMark() {
+  return (
+    <svg viewBox="0 0 16 16" width={12} height={12} fill="currentColor"
+      style={{ verticalAlign: -1.5 }} aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    </svg>
+  );
+}

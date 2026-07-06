@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#eceef1;font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+</style>
+</helmet>
+
+<section style="padding:38px 40px 8px">
+  <div style="max-width:760px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:12px;box-shadow:0 1px 3px rgba(20,30,40,.07);padding:26px 28px">
+    <div style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:#8a97a2;text-transform:uppercase">Concept exploration</div>
+    <h1 style="font-size:24px;font-weight:700;color:#12181d;margin:6px 0 0;letter-spacing:-.01em">Wind patterns over Greenland</h1>
+    <p style="font-size:13.5px;line-height:1.55;color:#48545e;margin:12px 0 0;max-width:640px">Four ways to display historical average wind <strong>direction</strong> and <strong>speed</strong> across date ranges and altitudes. Each figure answers a different question — pick the ones that fit, or mix elements. Once we agree on direction, I'll wire these to real ERA5 fields.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:22px;margin-top:18px">
+      <div style="min-width:150px"><div style="font:500 10.5px 'IBM Plex Mono',monospace;color:#8a97a2;letter-spacing:.04em">DATA</div><div style="font-size:12.5px;color:#37424b;margin-top:3px;line-height:1.4">ERA5 reanalysis<br><span style="color:#8a97a2">shown here: illustrative synthetic field</span></div></div>
+      <div style="min-width:150px"><div style="font:500 10.5px 'IBM Plex Mono',monospace;color:#8a97a2;letter-spacing:.04em">ALTITUDE</div><div style="font-size:12.5px;color:#37424b;margin-top:3px;line-height:1.4">Height above ground<br><span style="color:#8a97a2">100 m · 500 m · 1 / 2 / 5 km</span></div></div>
+      <div style="min-width:150px"><div style="font:500 10.5px 'IBM Plex Mono',monospace;color:#8a97a2;letter-spacing:.04em">SPEED SCALE</div><div style="margin-top:6px;display:flex;align-items:center;gap:8px"><div style="height:9px;width:120px;border-radius:2px;background:linear-gradient(90deg,#440154,#3b528b,#21908c,#5cc863,#fde725)"></div></div><div style="font:400 10.5px 'IBM Plex Mono',monospace;color:#8a97a2;margin-top:3px;display:flex;justify-content:space-between;width:120px"><span>0</span><span>22 m/s</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:26px 40px 48px" id="t1">
+  <div style="display:flex;align-items:baseline;gap:10px;margin:0 0 20px">
+    <a href="#t1" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 8px;background:#12181d;color:#fff;border-radius:5px;text-decoration:none;letter-spacing:.02em">1</a>
+    <span style="font-weight:600;font-size:13px;color:#12181d">Four visualization concepts</span>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start">
+
+    <div id="1a" style="display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px">
+      <div style="display:flex;align-items:baseline;gap:9px;font-size:12px;color:#5b6873;max-width:400px"><a href="#1a" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 7px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1a</a><span>Wind roses on a map</span></div>
+      <div style="width:400px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.07);overflow:hidden">
+        <div style="padding:18px 18px 14px">
+          <h3 style="font-size:15px;font-weight:600;color:#12181d;margin:0">Directional wind roses by station</h3>
+          <p style="font-size:12px;color:#5b6873;margin:5px 0 0;line-height:1.45">Petals point toward the direction wind blows <em>from</em>. <strong>Radius</strong> = how often wind comes from that direction (rings at 15% / 30%); <strong>each color band's length</strong> = frequency of that speed class in that direction.</p>
+          <div style="width:360px;margin:12px auto 0">{{ figA }}</div>
+          <div style="display:flex;align-items:center;gap:14px;margin-top:12px;font:11px 'IBM Plex Mono',monospace;color:#5b6873;flex-wrap:wrap">
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#3b528b;display:inline-block"></span>calm &lt;5 m/s</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#21908c;display:inline-block"></span>moderate 5&ndash;12</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#addc30;display:inline-block"></span>strong &gt;12</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="1b" style="display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px">
+      <div style="display:flex;align-items:baseline;gap:9px;font-size:12px;color:#5b6873;max-width:400px"><a href="#1b" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 7px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1b</a><span>Vector / streamline field</span></div>
+      <div style="width:380px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.07);overflow:hidden">
+        <div style="padding:18px 18px 14px">
+          <h3 style="font-size:15px;font-weight:600;color:#12181d;margin:0">Mean wind vector field <span style="font:400 12px 'IBM Plex Mono',monospace;color:#8a97a2">· 100 m AGL</span></h3>
+          <p style="font-size:12px;color:#5b6873;margin:5px 0 0;line-height:1.45">Every grid cell is an arrow: direction = flow, length + color = speed. Reveals the katabatic outflow radiating off the ice sheet at a glance. Swap altitude/date to compare fields.</p>
+          <div style="width:330px;margin:12px auto 0">{{ figB }}</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px;font:11px 'IBM Plex Mono',monospace;color:#5b6873"><span>0</span><div style="height:9px;flex:1;border-radius:2px;background:linear-gradient(90deg,#440154,#3b528b,#21908c,#5cc863,#fde725)"></div><span>22 m/s</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="1c" style="display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px">
+      <div style="display:flex;align-items:baseline;gap:9px;font-size:12px;color:#5b6873;max-width:600px"><a href="#1c" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 7px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1c</a><span>Altitude × month heatmap</span></div>
+      <div style="width:600px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.07);overflow:hidden">
+        <div style="padding:18px 20px 16px">
+          <h3 style="font-size:15px;font-weight:600;color:#12181d;margin:0">Speed &amp; direction by altitude and month <span style="font:400 12px 'IBM Plex Mono',monospace;color:#8a97a2">· W coast</span></h3>
+          <p style="font-size:12px;color:#5b6873;margin:5px 0 0;line-height:1.45">Rows = height above ground, columns = month. Cell color = mean speed, arrow = mean direction. The single best view for how wind changes with altitude and season at one location.</p>
+          <div style="width:560px;margin:14px auto 0">{{ figC }}</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:12px;font:11px 'IBM Plex Mono',monospace;color:#5b6873"><span>slower</span><div style="height:9px;width:150px;border-radius:2px;background:linear-gradient(90deg,#440154,#3b528b,#21908c,#5cc863,#fde725)"></div><span>faster</span><span style="margin-left:auto;color:#8a97a2">↳ arrow = flow direction</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="1d" style="display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px">
+      <div style="display:flex;align-items:baseline;gap:9px;font-size:12px;color:#5b6873;max-width:440px"><a href="#1d" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:3px 7px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1d</a><span>Seasonal small multiples</span></div>
+      <div style="width:436px;background:#fff;border:1px solid rgba(20,30,40,.1);border-radius:10px;box-shadow:0 1px 3px rgba(20,30,40,.07);overflow:hidden">
+        <div style="padding:18px 20px 16px">
+          <h3 style="font-size:15px;font-weight:600;color:#12181d;margin:0">Seasonal comparison <span style="font:400 12px 'IBM Plex Mono',monospace;color:#8a97a2">· 100 m AGL</span></h3>
+          <p style="font-size:12px;color:#5b6873;margin:5px 0 0;line-height:1.45">The same field split into four seasons — the clearest way to show temporal trends and how much stronger the winter katabatic regime is.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:14px 16px;margin-top:14px">
+            <div style="width:184px"><div style="font:600 11px 'IBM Plex Mono',monospace;color:#37424b;margin-bottom:2px">Winter · DJF</div>{{ figD.djf }}</div>
+            <div style="width:184px"><div style="font:600 11px 'IBM Plex Mono',monospace;color:#37424b;margin-bottom:2px">Spring · MAM</div>{{ figD.mam }}</div>
+            <div style="width:184px"><div style="font:600 11px 'IBM Plex Mono',monospace;color:#37424b;margin-bottom:2px">Summer · JJA</div>{{ figD.jja }}</div>
+            <div style="width:184px"><div style="font:600 11px 'IBM Plex Mono',monospace;color:#37424b;margin-bottom:2px">Autumn · SON</div>{{ figD.son }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p style="margin:24px 0 0;font:12px/1.5 'IBM Plex Sans',sans-serif;color:#6b7885;max-width:640px">Try next: "combine <a href="#1b" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:2px 6px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1b</a> and <a href="#1c" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:2px 6px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1c</a> into one interactive dashboard" · "make <a href="#1b" style="font:600 10.5px 'IBM Plex Mono',monospace;padding:2px 6px;background:rgba(20,30,40,.08);color:#12181d;border-radius:5px;text-decoration:none">1b</a> a full-bleed dark map" · "add an altitude slider" · "show me streamlines instead of arrows"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals(){
+    const h = React.createElement;
+    const VIRIDIS = ['#440154','#472d7b','#3b528b','#2c728e','#21908c','#27ad81','#5cc863','#aadc32','#fde725'];
+    const RGB = VIRIDIS.map(c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);
+    const viridis = t=>{ t=Math.max(0,Math.min(1,t)); const x=t*(RGB.length-1),i=Math.floor(x),f=x-i,a=RGB[i],b=RGB[Math.min(i+1,RGB.length-1)]; const m=k=>Math.round(a[k]+(b[k]-a[k])*f); return `rgb(${m(0)},${m(1)},${m(2)})`; };
+    const SMAX = 22;
+
+    const OUT = [[112,10],[132,22],[150,55],[158,90],[150,120],[140,160],[128,205],[112,250],[98,272],[84,250],[74,215],[62,175],[58,140],[52,115],[60,88],[58,60],[72,38],[92,20]];
+    const gPath = 'M'+OUT.map(p=>p.join(',')).join(' L')+' Z';
+    const C = [100,140];
+    const inPoly=(x,y)=>{let c=false;for(let i=0,j=OUT.length-1;i<OUT.length;j=i++){const xi=OUT[i][0],yi=OUT[i][1],xj=OUT[j][0],yj=OUT[j][1];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;};
+
+    // wind model -> {vx,vy,spd} flow (blowing toward)
+    const wind=(x,y,alt,sf)=>{
+      const dx=x-C[0],dy=y-C[1],r=Math.hypot(dx,dy)||1;
+      let ka=Math.atan2(dy,dx)+25*Math.PI/180; // outward katabatic, Coriolis-deflected
+      const kx=Math.cos(ka),ky=Math.sin(ka);
+      const sx=1,sy=-0.18; // synoptic westerly
+      const w=alt;
+      let vx=kx*(1-w)+sx*w, vy=ky*(1-w)+sy*w;
+      const n=Math.hypot(vx,vy)||1; vx/=n; vy/=n;
+      const kata=(2+r*0.075)*sf, syn=4+alt*15;
+      let spd=Math.max(1,Math.min(SMAX,kata*(1-w)+syn*w));
+      return {vx,vy,spd};
+    };
+
+    const north=(gx,gy)=>h('g',{key:'n'},
+      h('line',{x1:gx,y1:gy+6,x2:gx,y2:gy-4,stroke:'#9aa5ad',strokeWidth:.9}),
+      h('path',{d:`M${gx},${gy-6} L${gx-2},${gy-2} L${gx+2},${gy-2} Z`,fill:'#9aa5ad'}),
+      h('text',{x:gx,y:gy+13,textAnchor:'middle',fontSize:5,fill:'#9aa5ad',fontFamily:'IBM Plex Mono, monospace'},'N'));
+
+    const mapBase=children=>h('svg',{viewBox:'0 0 200 300',width:'100%',style:{display:'block'}},
+      h('path',{d:gPath,fill:'#eef2f4',stroke:'#aeb8bf',strokeWidth:1.2,strokeLinejoin:'round'}),
+      children, north(184,20));
+
+    // arrow at point
+    const arrow=(gx,gy,wnd,scale,head)=>{
+      const L=(4+wnd.spd*0.5)*scale, ex=gx+wnd.vx*L, ey=gy+wnd.vy*L, col=viridis(wnd.spd/SMAX), a=Math.atan2(wnd.vy,wnd.vx);
+      return [h('line',{key:gx+'_'+gy+'l',x1:gx,y1:gy,x2:ex,y2:ey,stroke:col,strokeWidth:1.5*scale,strokeLinecap:'round'}),
+        h('path',{key:gx+'_'+gy+'h',d:`M${ex},${ey} L${ex-head*Math.cos(a-0.42)},${ey-head*Math.sin(a-0.42)} L${ex-head*Math.cos(a+0.42)},${ey-head*Math.sin(a+0.42)} Z`,fill:col})];
+    };
+
+    const buildField=(alt,sf,step,scale,head)=>{
+      const els=[];
+      for(let gx=48;gx<=162;gx+=step) for(let gy=16;gy<=268;gy+=step){ if(!inPoly(gx,gy))continue; els.push(arrow(gx,gy,wind(gx,gy,alt,sf),scale,head)); }
+      return els;
+    };
+
+    const figB = mapBase(buildField(0.12,1.0,12,1,2.6));
+
+    // seasonal small multiples
+    const mini=(sf)=>h('svg',{viewBox:'0 0 200 300',width:'100%',style:{display:'block'}},
+      h('path',{d:gPath,fill:'#eef2f4',stroke:'#aeb8bf',strokeWidth:1.4,strokeLinejoin:'round'}),
+      buildField(0.12,sf,15,1.05,3));
+    const figD={djf:mini(1.3),mam:mini(0.95),jja:mini(0.55),son:mini(0.95)};
+
+    // wind roses
+    const pt=(cx,cy,r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];
+    const sector=(cx,cy,r0,r1,a0,a1)=>{const [x0,y0]=pt(cx,cy,r1,a0),[x1,y1]=pt(cx,cy,r1,a1),[x2,y2]=pt(cx,cy,r0,a1),[x3,y3]=pt(cx,cy,r0,a0);return `M${x0},${y0} A${r1},${r1} 0 0 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 0 0 ${x3},${y3} Z`;};
+    const roseCols=[viridis(0.28),viridis(0.55),viridis(0.85)];
+    const buildRose=(cx,cy,name,dy,showScale)=>{
+      const R=22,N=12,fromA=Math.atan2(C[1]-cy,C[0]-cx),kappa=2.4,RMAXF=0.30;
+      const rr=Math.hypot(cx-C[0],cy-C[1]),coast=Math.max(0,Math.min(1,rr/120));
+      let freqs=[],sum=0;
+      for(let k=0;k<N;k++){const a=k*2*Math.PI/N;const f=Math.exp(kappa*Math.cos(a-fromA));freqs.push(f);sum+=f;}
+      const els=[h('circle',{key:'g1',cx,cy,r:R,fill:'none',stroke:'#d3dae0',strokeWidth:.5}),
+        h('circle',{key:'g2',cx,cy,r:R*0.5,fill:'none',stroke:'#e2e7eb',strokeWidth:.5}),
+        h('circle',{key:'dot',cx,cy,r:1.1,fill:'#37424b'})];
+      for(let k=0;k<N;k++){
+        const a=k*2*Math.PI/N, a0=a-Math.PI/N*0.78, a1=a+Math.PI/N*0.78;
+        const share=freqs[k]/sum, align=(Math.cos(a-fromA)+1)/2; // 1 in dominant dir
+        // strong winds concentrate in the dominant (katabatic) direction & near coast
+        let hi=0.08+0.42*align*(0.4+0.6*coast), lo=Math.max(0.12,0.55-0.4*align*coast);
+        let md=Math.max(0.1,1-lo-hi); const nrm=lo+md+hi; lo/=nrm; md/=nrm; hi/=nrm;
+        const fracs=[lo,md,hi], tot=R*Math.min(1,share/RMAXF);
+        let r0=0;
+        for(let b=0;b<3;b++){const r1=r0+tot*fracs[b]; if(r1-r0>0.05) els.push(h('path',{key:k+'_'+b,d:sector(cx,cy,r0,r1,a0,a1),fill:roseCols[b],stroke:'#fff',strokeWidth:.25})); r0=r1;}
+      }
+      if(showScale){
+        els.push(h('text',{key:'s1',x:cx+1.6,y:cy-R+0.4,fontSize:3.6,fill:'#9aa5ad',fontFamily:'IBM Plex Mono, monospace'},'30%'));
+        els.push(h('text',{key:'s2',x:cx+1.6,y:cy-R*0.5+0.4,fontSize:3.6,fill:'#9aa5ad',fontFamily:'IBM Plex Mono, monospace'},'15%'));
+      }
+      els.push(h('text',{key:'lbl',x:cx,y:cy+R+(dy||7),textAnchor:'middle',fontSize:4.8,fontWeight:600,fill:'#37424b',fontFamily:'IBM Plex Mono, monospace'},name));
+      return h('g',{key:name},els);
+    };
+    const stations=[[100,116,'Summit',-30],[66,82,'Thule NW',7],[142,54,'Nord NE',7],[138,178,'Tasiilaq SE',7],[64,152,'Kanger. W',7],[100,246,'Narsarsuaq S',7]];
+    const figA = mapBase(stations.map(s=>buildRose(s[0],s[1],s[2],s[3],s[2]==='Summit')));
+
+    // altitude x month heatmap
+    const alts=[['5 km',1.0],['2 km',0.7],['1 km',0.45],['500 m',0.25],['100 m',0.1]];
+    const mons=['J','F','M','A','M','J','J','A','S','O','N','D'];
+    const P={l:44,t:8,r:8,b:20}, VW=340, VH=190, gw=VW-P.l-P.r, gh=VH-P.t-P.b, cw=gw/12, ch=gh/alts.length;
+    const px=70,py=155; // W-coast sample point
+    const cells=[];
+    alts.forEach((al,ri)=>{
+      cells.push(h('text',{key:'a'+ri,x:P.l-6,y:P.t+ch*ri+ch/2+2.6,textAnchor:'end',fontSize:7,fill:'#48545e',fontFamily:'IBM Plex Mono, monospace'},al[0]));
+      for(let mi=0;mi<12;mi++){
+        const sf=0.85+0.45*Math.cos(2*Math.PI*mi/12);
+        const wnd=wind(px,py,al[1],sf), x=P.l+cw*mi, y=P.t+ch*ri, ccx=x+cw/2, ccy=y+ch/2;
+        cells.push(h('rect',{key:ri+'_'+mi,x,y,width:cw+.4,height:ch+.4,fill:viridis(wnd.spd/SMAX)}));
+        const L=Math.min(cw,ch)*0.3, ex=ccx+wnd.vx*L, ey=ccy+wnd.vy*L, a=Math.atan2(wnd.vy,wnd.vx);
+        cells.push(h('line',{key:ri+'_'+mi+'l',x1:ccx-wnd.vx*L,y1:ccy-wnd.vy*L,x2:ex,y2:ey,stroke:'#fff',strokeWidth:.9,strokeLinecap:'round',opacity:.9}));
+        cells.push(h('path',{key:ri+'_'+mi+'h',d:`M${ex},${ey} L${ex-2*Math.cos(a-0.5)},${ey-2*Math.sin(a-0.5)} L${ex-2*Math.cos(a+0.5)},${ey-2*Math.sin(a+0.5)} Z`,fill:'#fff',opacity:.9}));
+      }
+    });
+    mons.forEach((m,mi)=>cells.push(h('text',{key:'m'+mi,x:P.l+cw*mi+cw/2,y:VH-7,textAnchor:'middle',fontSize:6.5,fill:'#8a97a2',fontFamily:'IBM Plex Mono, monospace'},m)));
+    const figC = h('svg',{viewBox:`0 0 ${VW} ${VH}`,width:'100%',style:{display:'block'}},cells);
+
+    return {figA,figB,figC,figD};
+  }
+}
+</script>
+</body>
+</html>

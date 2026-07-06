@@ -1,0 +1,17 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# node / vite
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local data mirror served by the dev server -- gigabytes, never commit
+polar-wind-explorer/public/preview-data/
+
+# local scratch
+*.log
+nohup.out
