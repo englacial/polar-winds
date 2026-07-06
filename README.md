@@ -91,7 +91,7 @@ Details, measured costs, and hard-won operational notes:
 ## Data attribution
 
 This project contains modified Copernicus Climate Change Service information
-(ERA5). Neither the European Commission nor ECMWF is responsible for any use
+[2016-2025] (ERA5; [DOI: 10.24381/cds.bd0915c6](https://doi.org/10.24381/cds.bd0915c6)). Neither the European Commission nor ECMWF is responsible for any use
 of that information. ERA5 data are accessed via Google Research's
 [ARCO-ERA5](https://github.com/google-research/arco-era5) analysis-ready
 mirror. Coastlines from [Natural Earth](https://www.naturalearthdata.com/).

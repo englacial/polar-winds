@@ -2,11 +2,15 @@ Polar Winds — data attribution notices
 
 ERA5 (Copernicus Climate Change Service)
   This project contains modified Copernicus Climate Change Service
-  information (ERA5 reanalysis). Neither the European Commission nor ECMWF
+  information [2016-2025] (ERA5 reanalysis). Neither the European Commission nor ECMWF
   is responsible for any use that may be made of the Copernicus information
   or data it contains.
-  Hersbach, H. et al. (2020): The ERA5 global reanalysis. Q J R Meteorol Soc.
-  https://doi.org/10.1002/qj.3803
+  Dataset: Hersbach, H., Bell, B., Berrisford, P., et al. (2023): ERA5
+  hourly data on pressure levels from 1940 to present. Copernicus Climate
+  Change Service (C3S) Climate Data Store (CDS).
+  https://doi.org/10.24381/cds.bd0915c6
+  Paper: Hersbach, H. et al. (2020): The ERA5 global reanalysis.
+  Q J R Meteorol Soc. https://doi.org/10.1002/qj.3803
 
 ARCO-ERA5 (Google Research)
   ERA5 data are read from the Analysis-Ready, Cloud Optimized ERA5 mirror
