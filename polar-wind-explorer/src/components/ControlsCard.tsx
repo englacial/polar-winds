@@ -40,7 +40,7 @@ export function ControlsCard(props: {
             <input type="range" min={0} max={LEVELS_KM.length - 1} step={1}
               value={state.levelIdx}
               onChange={(e) => props.onLevel(+e.target.value)}
-              style={{ width: 230, accentColor: T.accent, marginLeft: -1 }} />
+              style={{ width: "clamp(140px, 45vw, 230px)", accentColor: T.accent, marginLeft: -1 }} />
             <span style={{ font: `600 12px ${T.mono}`, color: T.textBody, whiteSpace: "nowrap" }}>
               {kmLabel(state.levelIdx)}
               <span style={{ color: T.textMuted2, fontWeight: 400 }}>

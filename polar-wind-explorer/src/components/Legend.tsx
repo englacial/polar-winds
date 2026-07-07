@@ -30,7 +30,7 @@ export function SpeedLegend({ smax, compact, mode, onMode }: {
     (_, i) => Math.round(i * step));
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 10,
-      font: `11px ${T.mono}`, color: T.textBody2, flexWrap: compact ? "nowrap" : undefined }}>
+      font: `11px ${T.mono}`, color: T.textBody2, flexWrap: "wrap" }}>
       <span style={{ whiteSpace: "nowrap" }}>mean speed</span>
       <div style={{ width: compact ? 120 : 190, flex: "0 0 auto" }}>
         <div style={{ height: 9, borderRadius: 2,

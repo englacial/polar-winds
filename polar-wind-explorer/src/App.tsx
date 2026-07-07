@@ -81,14 +81,9 @@ export default function App() {
   const [mapTab, setMapTab] = useState<"roses" | "vectors">("roses");
   // below this width the profile card wraps under the map card; the map card
   // should then take the full row instead of staying a fixed 380px column
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 926px)");
-    const sync = () => setNarrow(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+  const narrow = useBreakpoint("(max-width: 926px)");
+  // phone-sized: tighter padding, no fixed min widths, left-aligned header
+  const mobile = useBreakpoint("(max-width: 560px)");
   // ONE speed color scale shared by every continuously-colored view (profile
   // heatmap + vector field): auto = the max 30/45/60/90 tier reported by the
   // views currently on screen; a number = user-fixed clamp (both legends'
@@ -118,7 +113,7 @@ export default function App() {
   }, [clim, state.region, state.month]);
 
   return (
-    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 24px 40px" }}>
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: mobile ? "14px 12px 32px" : "22px 24px 40px" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between",
         gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
         <div>
@@ -127,7 +122,7 @@ export default function App() {
           <h1 style={{ fontSize: 23, fontWeight: 700, color: T.textPrimary,
             margin: "5px 0 0", letterSpacing: "-.01em" }}>Polar wind explorer</h1>
         </div>
-        <div style={{ font: `400 12px ${T.sans}`, color: "#6b7885", textAlign: "right", lineHeight: 1.7 }}>
+        <div style={{ font: `400 12px ${T.sans}`, color: "#6b7885", textAlign: mobile ? "left" : "right", lineHeight: 1.7 }}>
           <a href="https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels"
             target="_blank" rel="noreferrer" style={headerLink}>ERA5</a>
           {" "}data from Google's{" "}
@@ -217,8 +212,7 @@ export default function App() {
                 <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
                   Vortex transitions
                 </h3>
-                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
-                  whiteSpace: "nowrap" }}>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>
                   {state.yearRange[0]}–{state.yearRange[1]}
                 </span>
               </div>
@@ -236,14 +230,13 @@ export default function App() {
           </div>
         </div>
 
-        <div style={{ ...card, flex: "1 1 540px", minWidth: 480 }}>
+        <div style={{ ...card, flex: "1 1 540px", minWidth: mobile ? 0 : 480 }}>
           <div style={{ padding: "16px 20px 16px" }}>
             <div style={{ marginBottom: 2, lineHeight: 1.4 }}>
               <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
                 Vertical profile — {station.name}
               </h3>
-              <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
-                whiteSpace: "nowrap" }}>surface → 20 km · altitudes above MSL</span>
+              <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>surface → 20 km · altitudes above MSL</span>
             </div>
             <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 0", lineHeight: 1.4 }}>
               Rows = altitude, columns = month. Cell color = mean speed, arrow = direction.
@@ -259,8 +252,7 @@ export default function App() {
                 <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
                   Speed distribution — {station.name}
                 </h3>
-                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
-                  whiteSpace: "nowrap" }}>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>
                   {monthName(state.month)} · {labelFor(state.levelIdx)}
                 </span>
               </div>
@@ -279,8 +271,7 @@ export default function App() {
                 <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
                   Wind rose — {station.name}
                 </h3>
-                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2,
-                  whiteSpace: "nowrap" }}>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>
                   {monthName(state.month)} · {labelFor(state.levelIdx)}
                 </span>
               </div>
@@ -362,6 +353,18 @@ import { LEVELS_KM } from "./data/climatology";
 const labelFor = (levelIdx: number) =>
   LEVELS_KM[levelIdx] >= 1 ? `${LEVELS_KM[levelIdx]} km`
     : `${Math.round(LEVELS_KM[levelIdx] * 1000)} m`;
+
+function useBreakpoint(query: string): boolean {
+  const [match, setMatch] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const sync = () => setMatch(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [query]);
+  return match;
+}
 
 const headerLink: React.CSSProperties = {
   color: "inherit", textDecoration: "underline", textDecorationColor: "#b6bec7",
