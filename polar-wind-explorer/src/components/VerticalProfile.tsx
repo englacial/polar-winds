@@ -21,7 +21,10 @@ const levelLabel = (km: number) =>
 export function VerticalProfile(props: {
   state: AppState; station: StationDef; clim: Climatology; levelIdx: number;
   smax: number; showArrows?: boolean; onDomain?: (tier: number) => void;
+  /** month index the x-axis starts at (0 = January, 6 = July) */
+  startMonth?: number;
 }) {
+  const startMonth = props.startMonth ?? 0;
   const { state, station, clim } = props;
   const [grid, setGrid] = useState<{ u: number; v: number; speed: number }[][] | null>(null);
   const [below, setBelow] = useState<boolean[]>([]);
@@ -73,7 +76,8 @@ export function VerticalProfile(props: {
               {levelLabel(LEVELS_KM[lev])}
             </text>
             {Array.from({ length: 12 }, (_, mi) => {
-              const w0 = grid?.[lev]?.[mi];
+              const am = (startMonth + mi) % 12; // actual month at this column
+              const w0 = grid?.[lev]?.[am];
               // real stores carry NaN for months outside the seasonal window
               const isBelow = below[lev] === true;
               const w = !isBelow && w0 && Number.isFinite(w0.speed) ? w0 : undefined;
@@ -107,15 +111,21 @@ export function VerticalProfile(props: {
             })}
           </g>
         ))}
-        <rect x={P.l + cw * state.month} y={P.t} width={cw} height={nLev * CH}
+        <rect x={P.l + cw * ((state.month - startMonth + 12) % 12)} y={P.t}
+          width={cw} height={nLev * CH}
           fill="none" stroke={T.accent} strokeWidth={1.4} />
         <rect x={P.l} y={P.t + CH * rows.indexOf(props.levelIdx)} width={gw} height={CH}
           fill="none" stroke={T.accent} strokeWidth={1.4} />
-        {MONL.map((m, mi) => (
-          <text key={mi} x={P.l + cw * mi + cw / 2} y={VH - 6} textAnchor="middle"
-            fontSize={6.5} fill={mi === state.month ? T.accent : T.textMuted}
-            fontWeight={mi === state.month ? 700 : 400} fontFamily={T.mono}>{m}</text>
-        ))}
+        {Array.from({ length: 12 }, (_, mi) => {
+          const am = (startMonth + mi) % 12;
+          return (
+            <text key={mi} x={P.l + cw * mi + cw / 2} y={VH - 6} textAnchor="middle"
+              fontSize={6.5} fill={am === state.month ? T.accent : T.textMuted}
+              fontWeight={am === state.month ? 700 : 400} fontFamily={T.mono}>
+              {MONL[am]}
+            </text>
+          );
+        })}
       </svg>
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center",
         gap: 5, marginTop: 3, font: `10px ${T.mono}`, color: T.textMuted2 }}>

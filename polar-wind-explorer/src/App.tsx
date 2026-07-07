@@ -79,6 +79,8 @@ export default function App() {
   const partialYears = state.yearRange[0] !== years[0] ||
     state.yearRange[1] !== years[years.length - 1];
   const [mapTab, setMapTab] = useState<"roses" | "vectors">("roses");
+  // profile x-axis anchor: July-start keeps the austral seasonal cycle contiguous
+  const [profStart, setProfStart] = useState<0 | 6>(0);
   // below this width the profile card wraps under the map card; the map card
   // should then take the full row instead of staying a fixed 380px column
   const narrow = useBreakpoint("(max-width: 926px)");
@@ -90,7 +92,7 @@ export default function App() {
   // selectors bind to this same state)
   const [profAuto, setProfAuto] = useState(SMAX);
   const [vecAuto, setVecAuto] = useState(SMAX);
-  const [scaleMode, setScaleMode] = useState<"auto" | number>("auto");
+  const [scaleMode, setScaleMode] = useState<"auto" | number>(20);
   const autoSmax = mapTab === "vectors" ? Math.max(profAuto, vecAuto) : profAuto;
   const smax = scaleMode === "auto" ? autoSmax : scaleMode;
 
@@ -232,11 +234,27 @@ export default function App() {
 
         <div style={{ ...card, flex: "1 1 540px", minWidth: mobile ? 0 : 480 }}>
           <div style={{ padding: "16px 20px 16px" }}>
-            <div style={{ marginBottom: 2, lineHeight: 1.4 }}>
-              <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
-                Vertical profile — {station.name}
-              </h3>
-              <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>surface → 20 km · altitudes above MSL</span>
+            <div style={{ marginBottom: 2, lineHeight: 1.4, display: "flex",
+              alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <div>
+                <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
+                  Vertical profile — {station.name}
+                </h3>
+                <span style={{ marginLeft: 8, font: `400 11px ${T.mono}`, color: T.textMuted2 }}>surface → 20 km · altitudes above MSL</span>
+              </div>
+              <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                <span style={{ font: `500 9.5px ${T.mono}`, color: T.textMuted2 }}>year starts</span>
+                {([0, 6] as const).map((m) => (
+                  <button key={m} onClick={() => setProfStart(m)}
+                    style={{ padding: "3px 8px", borderRadius: 5,
+                      border: `1px solid ${profStart === m ? T.accent : T.guideOuter}`,
+                      background: profStart === m ? T.accent : "#fff",
+                      color: profStart === m ? "#fff" : T.textBody,
+                      font: `600 10.5px ${T.mono}`, cursor: "pointer" }}>
+                    {m === 0 ? "Jan" : "Jul"}
+                  </button>
+                ))}
+              </div>
             </div>
             <p style={{ fontSize: 11.5, color: T.textBody2, margin: "5px 0 0", lineHeight: 1.4 }}>
               Rows = altitude, columns = month. Cell color = mean speed, arrow = direction.
@@ -244,7 +262,8 @@ export default function App() {
             </p>
             <div style={{ width: "100%", margin: "12px auto 0" }}>
               <VerticalProfile state={state} station={station} clim={clim}
-                levelIdx={state.levelIdx} smax={smax} onDomain={setProfAuto} />
+                levelIdx={state.levelIdx} smax={smax} onDomain={setProfAuto}
+                startMonth={profStart} />
             </div>
             <SpeedLegend smax={smax} mode={scaleMode} onMode={setScaleMode} />
             <div style={{ marginTop: 18, paddingTop: 14, borderTop: `1px solid ${T.guideInner}` }}>
