@@ -179,7 +179,11 @@ export class Climatology {
     // visible discs extend slightly equatorward of the 60-degree data cap;
     // silently clamping there would show the edge cell's data at a wrong spot)
     const fi = (lat - g.lat0) / g.dlat;
-    if (fi < -0.5 || fi > g.nlat - 0.5) {
+    // allow up to one cell beyond the edge: the mean-pooled grid's last center
+    // is at 89.625 deg, so the pole itself overhangs by a quarter cell and must
+    // still resolve to the nearest cell; far-off locations (>0.5 deg beyond
+    // coverage, e.g. a 58 deg pin) are rejected instead of silently clamped
+    if (fi < -1.0 || fi > g.nlat) {
       throw new Error(`location ${lat.toFixed(1)} deg is outside data coverage`);
     }
     const li = Math.max(0, Math.min(g.nlat - 1, Math.round(fi)));
