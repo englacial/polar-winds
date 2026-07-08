@@ -149,6 +149,27 @@ export default function App() {
         </div>
       </div>
 
+      {manifest === null && (
+        <div role="alert" style={{ display: "flex", alignItems: "center", gap: 14,
+          background: "#fef3c7", border: "2px solid #d97706", borderRadius: 10,
+          padding: "12px 16px", marginBottom: 16 }}>
+          <span aria-hidden="true" style={{ fontSize: 26, lineHeight: 1 }}>⚠️</span>
+          <div>
+            <div style={{ font: `700 13.5px ${T.mono}`, color: "#92400e",
+              letterSpacing: ".05em" }}>
+              SYNTHETIC DATA — NOT ERA5
+            </div>
+            <div style={{ font: `400 12.5px ${T.sans}`, color: "#78350f",
+              marginTop: 3, lineHeight: 1.45 }}>
+              The real climatology could not be loaded (no data manifest is
+              configured or reachable), so every value below comes from a
+              built-in synthetic demonstration model. Do not use these numbers
+              for mission planning.
+            </div>
+          </div>
+        </div>
+      )}
+
       <ControlsCard state={state} years={years} monthsAvailable={monthsAvail}
         onRegion={(region) => set({ region, station: 0 })}
         onMonth={(month) => set({ month })}
