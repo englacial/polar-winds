@@ -157,14 +157,13 @@ export default function App() {
           <div>
             <div style={{ font: `700 13.5px ${T.mono}`, color: "#92400e",
               letterSpacing: ".05em" }}>
-              SYNTHETIC DATA — NOT ERA5
+              DATA LOAD ERROR: USING SYNTHETIC DATA
             </div>
             <div style={{ font: `400 12.5px ${T.sans}`, color: "#78350f",
               marginTop: 3, lineHeight: 1.45 }}>
-              The real climatology could not be loaded (no data manifest is
-              configured or reachable), so every value below comes from a
-              built-in synthetic demonstration model. Do not use these numbers
-              for mission planning.
+              The real climatology could not be loaded! (No data manifest is
+              configured or reachable.) The values displayed are synthetic.
+              This mode is for development use only!
             </div>
           </div>
         </div>

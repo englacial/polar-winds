@@ -16,8 +16,8 @@ Three modes, selected by environment variables at dev/build time:
 
 | mode | configuration |
 |---|---|
-| **Synthetic** (default) | no env vars — runs on a built-in wind model so UI work never blocks on data |
-| **Live bucket** | `VITE_MANIFEST_URL=https://storage.googleapis.com/<bucket>/era5-polar/v1/manifest.json` (store URLs default to `https://storage.googleapis.com/`) |
+| **Synthetic** (default) | no env vars — runs on synthetic built-in wind data for UI development work only |
+| **Live bucket** | `VITE_MANIFEST_URL=https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json` (store URLs default to `https://storage.googleapis.com/`) |
 | **Local mirror** | copy `viz/` + `manifest.json` under `public/preview-data/<bucket>/era5-polar/v1/`, then `VITE_MANIFEST_URL=/preview-data/<bucket>/era5-polar/v1/manifest.json VITE_STORE_BASE_URL=/preview-data/` |
 
 `VITE_STORE_BASE_URL` is only needed when stores are served from somewhere
@@ -65,7 +65,7 @@ requests returning **404** — an SPA history fallback that answers with
 `vite.config.ts` uses `base: "./"`, so the build is path-independent:
 
 ```bash
-VITE_MANIFEST_URL=https://storage.googleapis.com/<bucket>/era5-polar/v1/manifest.json \
+VITE_MANIFEST_URL=https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json \
 npm run build          # -> dist/
 ```
 

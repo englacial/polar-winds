@@ -56,7 +56,7 @@ npm run dev                # synthetic-data mode, no configuration needed
 To run against the real dataset, point it at a manifest:
 
 ```bash
-VITE_MANIFEST_URL=https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json \
+export VITE_MANIFEST_URL=https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json \
 npm run dev
 ```
 
