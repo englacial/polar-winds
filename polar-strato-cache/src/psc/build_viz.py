@@ -5,7 +5,8 @@ Outputs under viz/ (gzip codec, zarr v3, consolidated, small aligned chunks):
                                + rose counts (…,sector,speed_class) binned by the
                                fixed speed_class_edges_mps ranges from config
   {hemi}_monthly_by_year.zarr  mean vectors with a leading year dim
-  {hemi}_monthly_coarse.zarr   2-degree mean vectors for the vector-field view
+  {hemi}_monthly_coarse.zarr   2-degree mean vectors + pooled speed_p95 for
+                               the vector-field and contour views
 """
 from __future__ import annotations
 import numpy as np
@@ -37,16 +38,17 @@ def monthly_products(hemi: str, cfg: dict) -> None:
 
     # explicit month masks instead of groupby (chunked-coord groupby API drift);
     # also yields the fixed 12-month axis consumers index into, NaN where the
-    # seasonal window has no samples (arctic Apr-Oct, antarctic Oct-Apr)
+    # window has no samples. EAGER per month: evaluating all months in one
+    # lazy graph at write time OOMs on full-year cubes.
     def _monthly(da, month_of, reducer):
         pieces = []
         for m in month_axis:
             idx = (month_of == m).nonzero()[0]
             if len(idx) == 0:
                 pieces.append(xr.full_like(da.isel(time=0, drop=True),
-                                           np.nan).astype("f4"))
+                                           np.nan).compute().astype("f4"))
             else:
-                pieces.append(reducer(da.isel(time=idx)).astype("f4"))
+                pieces.append(reducer(da.isel(time=idx)).compute().astype("f4"))
         return xr.concat(pieces, dim="month").assign_coords(month=month_axis)
 
     mean = xr.Dataset({
@@ -79,18 +81,21 @@ def monthly_products(hemi: str, cfg: dict) -> None:
     valid = np.isfinite(ds["wind_dir"]) & np.isfinite(ds["wind_speed"])
     flat = xr.where(valid, sec * ncls + cls, -1).astype("i2")
 
-    rose_list = []
+    # eager per-month numpy histograms: one month of flat bins in RAM at a
+    # time (~1.7 GB full-year) instead of a 720-reduction lazy graph
+    nlev, nlat, nlon = ds.sizes["level"], ds.sizes["latitude"], ds.sizes["longitude"]
+    rose_np = np.zeros((12, nlev, nlat, nlon, nsec, ncls), np.uint16)
     for m in range(1, 13):
-        sub = flat.isel(time=(months == m).values)
-        counts = xr.concat(
-            [(sub == k).sum("time").astype("u2") for k in range(nsec * ncls)],
-            dim="bin")
-        rose_list.append(counts)
-    rose = xr.concat(rose_list, dim="month").assign_coords(month=np.arange(1, 13))
-    rose = rose.assign_coords(bin=np.arange(nsec * ncls)).rename("rose_flat")
+        tsel = (month_np == m).nonzero()[0]
+        if len(tsel) == 0:
+            continue
+        arr = flat.isel(time=tsel).values  # (nt, level, lat, lon) int16
+        for k in range(nsec * ncls):
+            rose_np[m - 1, :, :, :, k // ncls, k % ncls] = (arr == k).sum(axis=0)
+        del arr
     rose = xr.DataArray(
-        rose.data.reshape(12, nsec, ncls, *rose.shape[2:]),
-        dims=("month", "sector", "speed_class", *rose.dims[2:]),
+        rose_np,
+        dims=("month", "level", "latitude", "longitude", "sector", "speed_class"),
         coords={"month": np.arange(1, 13), "sector": np.arange(nsec),
                 "speed_class": np.arange(ncls), "level": ds.level,
                 "latitude": ds.latitude, "longitude": ds.longitude},
@@ -103,9 +108,7 @@ def monthly_products(hemi: str, cfg: dict) -> None:
         coords={"speed_class": np.arange(ncls)},
         attrs={"long_name": "lower edge of each speed class", "units": "m s-1",
                "note": "last class is open-ended (>= last edge)"})
-    out = mean.assign(rose=rose.transpose("month", "level", "latitude",
-                                          "longitude", "sector", "speed_class"),
-                      speed_class_edges=edges_da)
+    out = mean.assign(rose=rose, speed_class_edges=edges_da)
     out["mean_u"] = out["mean_u"].chunk(MEAN_CHUNKS)
     out["mean_v"] = out["mean_v"].chunk(MEAN_CHUNKS)
     out["mean_speed"] = out["mean_speed"].chunk(MEAN_CHUNKS)
@@ -137,10 +140,15 @@ def monthly_products(hemi: str, cfg: dict) -> None:
     by_year.to_zarr(path, mode="w", consolidated=True, encoding=_encode_all(by_year))
     print(f"wrote {path}")
 
-    # coarse field for the vector-field view
+    # coarse field for the vector-field and contour views; block-averaging
+    # p95 is an approximation (a true 2-degree p95 needs the hourly samples)
+    # but is display-adequate for the shaded contour map
     step = int(round(cfg["viz"]["coarse_deg"] / abs(float(ds.latitude[1] - ds.latitude[0]))))
-    coarse = mean[["mean_u", "mean_v", "mean_speed"]].coarsen(
+    coarse = mean[["mean_u", "mean_v", "mean_speed", "speed_p95"]].coarsen(
         latitude=step, longitude=step, boundary="trim").mean()
+    coarse["speed_p95"].attrs["note"] = (
+        "p95 of 6-hourly wind speed per fine cell, block-averaged to the "
+        "coarse display grid (approximate at this resolution)")
     coarse = coarse.chunk({"month": 1, "level": 1, "latitude": -1, "longitude": -1})
     path = f"{cfg['paths']['viz']}/{hemi}_monthly_coarse.zarr"
     coarse.to_zarr(path, mode="w", consolidated=True, encoding=_encode_all(coarse))

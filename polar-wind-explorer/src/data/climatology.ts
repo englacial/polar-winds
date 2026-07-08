@@ -142,6 +142,28 @@ export class Climatology {
              speed: ms.data as Float32Array, nlat: lats.length, nlon: lons.length };
   }
 
+  /** Whole-cap 2-degree scalar speed field (mean or block-pooled P95) for
+   * the shaded-contour view; one small chunk per (month, level). */
+  async coarseScalar(region: Region, name: "mean_speed" | "speed_p95",
+                     levelIdx: number, month: number):
+    Promise<{ lats: number[]; lons: number[]; values: Float32Array;
+              nlat: number; nlon: number } | null> {
+    if (this.synthetic) return null;
+    const key = HEMI[region];
+    const store = httpsUrl(this.manifest!.stores[`viz_${key}_monthly_coarse`].path);
+    if (!this.coarseGrid[key]) {
+      this.coarseGrid[key] = (async () => {
+        const lat = await read(store, "latitude", [null]);
+        const lon = await read(store, "longitude", [null]);
+        return { lats: lat.data as Float32Array, lons: lon.data as Float32Array };
+      })();
+    }
+    const { lats, lons } = await this.coarseGrid[key];
+    const r = await read(store, name, [month, levelIdx, null, null]);
+    return { lats: Array.from(lats), lons: Array.from(lons),
+             values: r.data as Float32Array, nlat: lats.length, nlon: lons.length };
+  }
+
   private transitionsCache: Promise<VortexTransition[]> | null = null;
 
   /** Per-window-year vortex transition dates (spring final reversal, fall

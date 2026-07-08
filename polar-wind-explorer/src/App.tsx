@@ -8,6 +8,7 @@ import { WindRoseMap, type StationDef } from "./components/WindRoseMap";
 import { VerticalProfile } from "./components/VerticalProfile";
 import { SpeedHistogram } from "./components/SpeedHistogram";
 import { VectorFieldMap } from "./components/VectorFieldMap";
+import { ContoursMap, type ContourStat } from "./components/ContoursMap";
 import { VortexCalendar } from "./components/VortexCalendar";
 import { SelectedRose } from "./components/SelectedRose";
 import { RoseLegend, SpeedLegend } from "./components/Legend";
@@ -78,7 +79,8 @@ export default function App() {
   const set = (patch: Partial<AppState>) => setState((s) => ({ ...s, ...patch }));
   const partialYears = state.yearRange[0] !== years[0] ||
     state.yearRange[1] !== years[years.length - 1];
-  const [mapTab, setMapTab] = useState<"roses" | "vectors">("roses");
+  const [mapTab, setMapTab] = useState<"roses" | "vectors" | "contours">("roses");
+  const [contourStat, setContourStat] = useState<ContourStat>("mean");
   // profile x-axis anchor: July-start keeps the austral seasonal cycle contiguous
   const [profStart, setProfStart] = useState<0 | 6>(0);
   // below this width the profile card wraps under the map card; the map card
@@ -92,8 +94,10 @@ export default function App() {
   // selectors bind to this same state)
   const [profAuto, setProfAuto] = useState(SMAX);
   const [vecAuto, setVecAuto] = useState(SMAX);
+  const [conAuto, setConAuto] = useState(SMAX);
   const [scaleMode, setScaleMode] = useState<"auto" | number>(20);
-  const autoSmax = mapTab === "vectors" ? Math.max(profAuto, vecAuto) : profAuto;
+  const autoSmax = mapTab === "vectors" ? Math.max(profAuto, vecAuto)
+    : mapTab === "contours" ? Math.max(profAuto, conAuto) : profAuto;
   const smax = scaleMode === "auto" ? autoSmax : scaleMode;
 
   // months with loaded data for the active region (seasonal windows only);
@@ -156,20 +160,21 @@ export default function App() {
           <div style={{ padding: "16px 18px 14px" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
               <h3 style={{ fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>
-                {mapTab === "roses" ? "Wind roses" : "Vector field"}{" "}
+                {mapTab === "roses" ? "Wind roses"
+                  : mapTab === "vectors" ? "Vector field" : "Speed contours"}{" "}
                 <span style={{ font: `400 11px ${T.mono}`, color: T.textMuted2 }}>
                   {monthName(state.month)} · {labelFor(state.levelIdx)}
                 </span>
               </h3>
               <div style={{ display: "flex", gap: 4 }}>
-                {(["roses", "vectors"] as const).map((tab) => (
+                {(["roses", "vectors", "contours"] as const).map((tab) => (
                   <button key={tab} onClick={() => setMapTab(tab)}
                     style={{ padding: "3px 8px", borderRadius: 5,
                       border: `1px solid ${mapTab === tab ? T.accent : T.guideOuter}`,
                       background: mapTab === tab ? T.accent : "#fff",
                       color: mapTab === tab ? "#fff" : T.textBody,
                       font: `600 10.5px ${T.mono}`, cursor: "pointer" }}>
-                    {tab === "roses" ? "Roses" : "Vectors"}
+                    {tab === "roses" ? "Roses" : tab === "vectors" ? "Vectors" : "Contours"}
                   </button>
                 ))}
               </div>
@@ -178,8 +183,24 @@ export default function App() {
               <p style={{ fontSize: 11.5, color: T.textBody2, margin: 0, lineHeight: 1.4 }}>
                 {mapTab === "roses"
                   ? "Click empty map to drop a rose · click a station for its profile"
-                  : "Monthly-mean wind vectors on a 2° grid · color and length = mean speed"}
+                  : mapTab === "vectors"
+                    ? "Monthly-mean wind vectors on a 2° grid · color and length = mean speed"
+                    : `Shaded monthly ${contourStat === "p95" ? "P95" : "mean"} speed, 2° grid · contour lines every ${smax > 40 ? 10 : 5} m/s`}
               </p>
+              {mapTab === "contours" && (
+                <div style={{ display: "flex", gap: 4 }}>
+                  {(["mean", "p95"] as const).map((s) => (
+                    <button key={s} onClick={() => setContourStat(s)}
+                      style={{ padding: "3px 8px", borderRadius: 5,
+                        border: `1px solid ${contourStat === s ? T.accent : T.guideOuter}`,
+                        background: contourStat === s ? T.accent : "#fff",
+                        color: contourStat === s ? "#fff" : T.textBody,
+                        font: `600 10.5px ${T.mono}`, cursor: "pointer" }}>
+                      {s === "mean" ? "Mean" : "P95"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {mapTab === "roses" && customCount > 0 && (
                 <button
                   style={{ padding: "3px 8px", borderRadius: 5, border: `1px solid ${T.accent}`,
@@ -202,13 +223,18 @@ export default function App() {
                     return { ...s, custom: { ...s.custom, [s.region]: cur },
                       station: base.length + cur.length - 1 };
                   })} />
-              ) : (
+              ) : mapTab === "vectors" ? (
                 <VectorFieldMap state={state} clim={clim}
                   levelIdx={state.levelIdx} smax={smax} onDomain={setVecAuto} />
+              ) : (
+                <ContoursMap state={state} clim={clim} levelIdx={state.levelIdx}
+                  smax={smax} stat={contourStat} onDomain={setConAuto} />
               )}
             </div>
             {mapTab === "roses" ? <RoseLegend edges={clim.speedClassEdges} />
-              : <SpeedLegend smax={smax} compact mode={scaleMode} onMode={setScaleMode} />}
+              : <SpeedLegend smax={smax} compact mode={scaleMode} onMode={setScaleMode}
+                  label={mapTab === "contours" && contourStat === "p95"
+                    ? "P95 speed" : "mean speed"} />}
             <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${T.guideInner}` }}>
               <div style={{ lineHeight: 1.4 }}>
                 <h3 style={{ display: "inline", fontSize: 14, fontWeight: 600, color: T.textPrimary, margin: 0 }}>

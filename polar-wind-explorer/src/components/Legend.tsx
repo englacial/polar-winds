@@ -18,11 +18,13 @@ export function RoseLegend({ edges }: { edges?: number[] }) {
 
 const CLAMP_CHOICES = [10, 15, 20, 30, 45, 60, 90];
 
-export function SpeedLegend({ smax, compact, mode, onMode }: {
+export function SpeedLegend({ smax, compact, mode, onMode, label }: {
   smax: number; compact?: boolean;
   /** "auto" = tiered from the displayed data; a number = user-fixed clamp */
   mode?: "auto" | number;
   onMode?: (m: "auto" | number) => void;
+  /** what the color encodes; defaults to "mean speed" */
+  label?: string;
 }) {
   // compact fits the narrow map card: fewer ticks, short caption, no north note
   const step = compact ? smax / 3 : smax > 40 ? 10 : 5;
@@ -31,7 +33,7 @@ export function SpeedLegend({ smax, compact, mode, onMode }: {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 10,
       font: `11px ${T.mono}`, color: T.textBody2, flexWrap: "wrap" }}>
-      <span style={{ whiteSpace: "nowrap" }}>mean speed</span>
+      <span style={{ whiteSpace: "nowrap" }}>{label ?? "mean speed"}</span>
       <div style={{ width: compact ? 120 : 190, flex: "0 0 auto" }}>
         <div style={{ height: 9, borderRadius: 2,
           background: "linear-gradient(90deg,#440154,#3b528b,#21908c,#5cc863,#fde725)" }} />
