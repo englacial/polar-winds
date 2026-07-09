@@ -29,6 +29,12 @@ jobs:
       - run: npm ci
       - run: npm run prepare-geo
       - run: npm run build
+      - name: Verify synthetic model is stripped from the production bundle
+        run: |
+          if grep -rq "synthetic-model:polar-winds" dist; then
+            echo "::error::synthetic data model leaked into the production bundle" >&2
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@v3
         with: { path: polar-wind-explorer/dist }
 

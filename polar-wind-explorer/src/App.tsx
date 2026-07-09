@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { T, card } from "./tokens";
 import { initialState, type AppState, type CustomPin, type Region } from "./state";
-import { loadManifest, type Manifest } from "./data/contract";
+import { loadManifest, SYNTHETIC_ALLOWED, type Manifest } from "./data/contract";
 import { Climatology } from "./data/climatology";
 import { ControlsCard, monthName } from "./components/ControlsCard";
 import { WindRoseMap, type StationDef } from "./components/WindRoseMap";
@@ -118,6 +118,26 @@ export default function App() {
     }).catch(() => { if (!cancelled) setMonthsAvail(Array(12).fill(true)); });
     return () => { cancelled = true; };
   }, [clim, state.region, state.month]);
+
+  // Production builds compile the synthetic fallback out entirely (see
+  // SYNTHETIC_ALLOWED): without it, don't render the dashboard until the
+  // manifest is here, and show an error screen instead of synthetic data if
+  // it never arrives.
+  if (!SYNTHETIC_ALLOWED && manifest === "loading") {
+    return <FullPageNote text="Loading data…" />;
+  }
+  if (!SYNTHETIC_ALLOWED && manifest === null) {
+    return (
+      <FullPageNote text="Couldn't load the wind climatology data.">
+        <button onClick={() => window.location.reload()}
+          style={{ marginTop: 12, padding: "6px 14px", borderRadius: 6,
+            border: `1px solid ${T.accent}`, background: T.accent, color: "#fff",
+            font: `600 12px ${T.mono}`, cursor: "pointer" }}>
+          Retry
+        </button>
+      </FullPageNote>
+    );
+  }
 
   return (
     <div style={{ maxWidth: 1180, margin: "0 auto", padding: mobile ? "14px 12px 32px" : "22px 24px 40px" }}>
@@ -401,6 +421,21 @@ import { LEVELS_KM } from "./data/climatology";
 const labelFor = (levelIdx: number) =>
   LEVELS_KM[levelIdx] >= 1 ? `${LEVELS_KM[levelIdx]} km`
     : `${Math.round(LEVELS_KM[levelIdx] * 1000)} m`;
+
+/** Minimal centered page used in place of the dashboard while the manifest
+ * loads (or after it fails) in builds without the synthetic fallback. */
+function FullPageNote({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <div style={{ minHeight: "60vh", display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>
+      <h1 style={{ fontSize: 18, fontWeight: 700, color: T.textPrimary, margin: "0 0 6px" }}>
+        Polar wind explorer
+      </h1>
+      <div style={{ font: `500 13px ${T.mono}`, color: T.textBody2 }}>{text}</div>
+      {children}
+    </div>
+  );
+}
 
 function useBreakpoint(query: string): boolean {
   const [match, setMatch] = useState(false);

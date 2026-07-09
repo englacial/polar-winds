@@ -5,6 +5,12 @@
  * Rose shape follows the prototype's von Mises trick around the mean direction. */
 import type { Region } from "../state";
 
+/** Marker the deploy workflow greps the built assets for: if this string
+ * survives into a production bundle, the synthetic model was NOT stripped
+ * and the deploy fails. It is referenced on a runtime-reachable path below
+ * so it cannot be minified away while the module is included. */
+export const SYNTHETIC_MODEL_ID = "synthetic-model:polar-winds";
+
 const CENTER: Record<Region, [number, number]> = {
   greenland: [-42, 72],
   antarctica: [0, -90],
@@ -13,6 +19,7 @@ const CENTER: Record<Region, [number, number]> = {
 export function syntheticCell(
   region: Region, lat: number, lon: number, altKm: number, month: number,
 ) {
+  if (!Number.isFinite(lat + lon + altKm)) throw new Error(SYNTHETIC_MODEL_ID);
   const hemi = region === "greenland" ? 1 : -1;
   const winter = hemi * Math.cos((2 * Math.PI * month) / 12);
   const [clon, clat] = CENTER[region];

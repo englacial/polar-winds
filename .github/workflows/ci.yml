@@ -18,6 +18,15 @@ jobs:
       - run: npx tsc -b
       - run: npm test
       - run: npm run build
+      - name: Production-style build must strip the synthetic model
+        env:
+          VITE_MANIFEST_URL: https://storage.googleapis.com/ice-infrastructure-era5-polar/era5-polar/v1/manifest.json
+        run: |
+          npm run build
+          if grep -rq "synthetic-model:polar-winds" dist; then
+            echo "::error::synthetic data model leaked into the production bundle" >&2
+            exit 1
+          fi
 
   pipeline:
     runs-on: ubuntu-latest
