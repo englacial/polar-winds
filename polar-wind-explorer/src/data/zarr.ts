@@ -2,6 +2,19 @@
  * NOTE for implementing agent: verify call signatures against the installed
  * zarrita version (API stabilized around 0.5; adjust `open`/`get` as needed). */
 import * as zarr from "zarrita";
+import { gunzipSync } from "fflate";
+
+// zarrita's built-in gzip codec decodes via the DecompressionStream browser
+// API, which Safari only gained in 16.4 (tied to the OS on iOS/iPadOS) --
+// on older devices every chunk read throws "Failed to decode gzip". Replace
+// it with fflate's pure-JS gunzip, which runs everywhere.
+class FflateGzipCodec {
+  kind = "bytes_to_bytes" as const;
+  static fromConfig() { return new FflateGzipCodec(); }
+  encode(): never { throw new Error("gzip encoding not supported in the viewer"); }
+  decode(bytes: Uint8Array): Uint8Array { return gunzipSync(bytes); }
+}
+zarr.registry.set("gzip", () => FflateGzipCodec as never);
 
 const CACHE_MAX = 256;
 const cache = new Map<string, unknown>(); // LRU via Map insertion order
