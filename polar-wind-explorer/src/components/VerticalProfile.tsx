@@ -47,7 +47,9 @@ export function VerticalProfile(props: {
           .filter(Number.isFinite));
         props.onDomain?.(speedTier(vmax));
       })
-      .catch(() => { if (!cancelled) setStatus("error"); });
+      // clear any previous grid: a stale (possibly synthetic, from the
+      // manifest-loading phase) render must not sit under the error message
+      .catch(() => { if (!cancelled) { setGrid(null); setStatus("error"); } });
     clim.belowSurface(state.region, station.lat, station.lon)
       .then((b) => { if (!cancelled) setBelow(b); })
       .catch(() => { if (!cancelled) setBelow([]); });

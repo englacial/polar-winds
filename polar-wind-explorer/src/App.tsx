@@ -12,6 +12,7 @@ import { ContoursMap, type ContourStat } from "./components/ContoursMap";
 import { VortexCalendar } from "./components/VortexCalendar";
 import { SelectedRose } from "./components/SelectedRose";
 import { RoseLegend, SpeedLegend } from "./components/Legend";
+import { SyntheticWarning } from "./components/SyntheticWarning";
 
 // Fallback station list (mirrors config/params.yaml stations verbatim); the
 // manifest wins when present. Exact-pole coords are safe: rendering clamps
@@ -149,25 +150,7 @@ export default function App() {
         </div>
       </div>
 
-      {manifest === null && (
-        <div role="alert" style={{ display: "flex", alignItems: "center", gap: 14,
-          background: "#fef3c7", border: "2px solid #d97706", borderRadius: 10,
-          padding: "12px 16px", marginBottom: 16 }}>
-          <span aria-hidden="true" style={{ fontSize: 26, lineHeight: 1 }}>⚠️</span>
-          <div>
-            <div style={{ font: `700 13.5px ${T.mono}`, color: "#92400e",
-              letterSpacing: ".05em" }}>
-              DATA LOAD ERROR: USING SYNTHETIC DATA
-            </div>
-            <div style={{ font: `400 12.5px ${T.sans}`, color: "#78350f",
-              marginTop: 3, lineHeight: 1.45 }}>
-              The real climatology could not be loaded! (No data manifest is
-              configured or reachable.) The values displayed are synthetic.
-              This mode is for development use only!
-            </div>
-          </div>
-        </div>
-      )}
+      <SyntheticWarning manifest={manifest} />
 
       <ControlsCard state={state} years={years} monthsAvailable={monthsAvail}
         onRegion={(region) => set({ region, station: 0 })}
