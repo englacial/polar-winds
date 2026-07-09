@@ -28,7 +28,7 @@ export function SelectedRose(props: {
     clim.cell(state.region, station.lat, station.lon, props.levelIdx,
               state.month, state.yearRange)
       .then((w) => { if (!cancelled) { setWind(w); setStatus("ready"); } })
-      .catch(() => { if (!cancelled) setStatus("error"); });
+      .catch(() => { if (!cancelled) { setWind(null); setStatus("error"); } });
     clim.belowSurface(state.region, station.lat, station.lon)
       .then((b) => { if (!cancelled) setBelow(b[props.levelIdx] === true); })
       .catch(() => { if (!cancelled) setBelow(false); });

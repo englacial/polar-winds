@@ -24,7 +24,7 @@ export function SpeedHistogram(props: {
     clim.speedDistribution(state.region, station.lat, station.lon,
                            props.levelIdx, state.month)
       .then((d) => { if (!cancelled) { setDist(d); setStatus("ready"); } })
-      .catch(() => { if (!cancelled) setStatus("error"); });
+      .catch(() => { if (!cancelled) { setDist(null); setStatus("error"); } });
     return () => { cancelled = true; };
   }, [state.region, station.lat, station.lon, props.levelIdx, state.month, clim]);
 

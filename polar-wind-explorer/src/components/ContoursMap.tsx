@@ -105,7 +105,7 @@ export function ContoursMap(props: {
           props.onDomain?.(speedTier(vmax));
         }
       })
-      .catch(() => { if (!cancelled) setStatus("error"); });
+      .catch(() => { if (!cancelled) { setField(null); setStatus("error"); } });
     return () => { cancelled = true; };
   }, [state.region, state.month, props.levelIdx, props.stat, clim]);
 
