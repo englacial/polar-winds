@@ -2,8 +2,11 @@
  * presentation. Given (region, lat, lon, levelIdx, month, yearRange) it returns
  * the mean vector, mean speed, and rose distribution -- from the real ERA5 viz
  * stores when a manifest is configured, else from the synthetic model. */
-import { httpsUrl, type Manifest } from "./contract";
+import { httpsUrl, SYNTHETIC_ALLOWED, type Manifest } from "./contract";
 import { read } from "./zarr";
+// Only referenced behind `SYNTHETIC_ALLOWED && this.synthetic` guards: in a
+// production build (manifest URL baked in) SYNTHETIC_ALLOWED folds to false,
+// the branches are dead code, and this module is tree-shaken out entirely.
 import { syntheticCell, syntheticRose } from "./synthetic";
 import type { Region } from "../state";
 
@@ -78,7 +81,7 @@ export class Climatology {
                           levelIdx: number, month: number):
     Promise<{ shares: number[]; n: number; p95: number | null }> {
     const C = this.speedClasses;
-    if (this.synthetic) {
+    if (SYNTHETIC_ALLOWED && this.synthetic) {
       const w = syntheticCell(region, lat, lon, LEVELS_KM[levelIdx], month);
       const rose = syntheticRose(w.u, w.v, this.sectors);
       const shares = Array(C).fill(0);
@@ -217,7 +220,7 @@ export class Climatology {
   /** Mean vector + rose for one location/level/month. */
   async cell(region: Region, lat: number, lon: number, levelIdx: number,
              month: number, yearRange: [number, number], signal?: AbortSignal): Promise<CellWind> {
-    if (this.synthetic) {
+    if (SYNTHETIC_ALLOWED && this.synthetic) {
       const w = syntheticCell(region, lat, lon, LEVELS_KM[levelIdx], month);
       return { ...w, rose: syntheticRose(w.u, w.v, this.sectors) };
     }
@@ -278,7 +281,7 @@ export class Climatology {
                 yearRange: [number, number], signal?: AbortSignal):
     Promise<{ u: number; v: number; speed: number }[][]> { // [level][month]
     const L = LEVELS_HPA.length;
-    if (this.synthetic) {
+    if (SYNTHETIC_ALLOWED && this.synthetic) {
       return LEVELS_KM.map((km) =>
         Array.from({ length: 12 }, (_, m) => syntheticCell(region, lat, lon, km, m)));
     }
